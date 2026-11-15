@@ -1,0 +1,23 @@
+# Private runtime data — never commit uploaded statements or generated exports.
+data/uploads/*
+!data/uploads/.gitkeep
+data/exports/*
+!data/exports/.gitkeep
+*.pdf
+*.PDF
+*.xlsx
+*.XLSX
+*.xls
+*.XLS
+!docs/**/*.pdf
+
+# Lokale Konfiguration und Abhängigkeiten
+.env
+.env.*
+node_modules/
+frontend/dist/
+.vite/
+*.log
+coverage/
+__pycache__/
+.venv/
