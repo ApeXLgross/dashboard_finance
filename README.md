@@ -6,7 +6,7 @@ Everything runs in the browser on your own device. Statements are never uploaded
 
 The app processes only sample data or bank statements supplied by the user. No real banking data is included with the project or committed to Git.
 
-## Use it on an iPad or iPhone
+## Use it one browser 
 
 1. Open the published address in Safari (see [Publish](#publish-share-with-a-friend)).
 2. Tap **Share → Add to Home Screen**.
