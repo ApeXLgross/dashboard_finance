@@ -1,7 +1,7 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import type { Transaction } from "../../types";
 import { byPeriod } from "../../lib/aggregate";
-import { money, moneyShort, monthName, monthShort } from "../../lib/format";
+import { money, moneyShort, monthName, monthShort, todayIso } from "../../lib/format";
 import Icon from "../Icon";
 import { Empty } from "../ui";
 
@@ -18,6 +18,8 @@ export default function Timeline({ rows, drillMonth, onDrill, onBack, onDay }: {
   onDay?: (day: string) => void;
 }) {
   const [hover, setHover] = useState<number | null>(null);
+  // Touch screens have no hover: the first tap shows the numbers, a second tap opens the detail.
+  const touch = useRef(false);
   const points = byPeriod(drillMonth ? rows.filter((row) => row.date.startsWith(drillMonth)) : rows, Boolean(drillMonth)).slice(drillMonth ? -31 : -12);
   if (!points.length) return <Empty icon="line">Import a statement to see your cash-flow timeline.</Empty>;
 
@@ -25,8 +27,15 @@ export default function Timeline({ rows, drillMonth, onDrill, onBack, onDay }: {
   const step = points.length === 1 ? 0 : (WIDTH - PAD.left - PAD.right) / (points.length - 1);
   const x = (index: number) => (points.length === 1 ? (WIDTH + PAD.left - PAD.right) / 2 : PAD.left + index * step);
   const y = (value: number) => HEIGHT - PAD.bottom - (value / max) * (HEIGHT - PAD.top - PAD.bottom);
-  const line = (key: "income" | "expenses") => points.map(([, value], index) => `${index ? "L" : "M"}${x(index)},${y(value[key])}`).join(" ");
-  const area = `${line("income")} L${x(points.length - 1)},${y(0)} L${x(0)},${y(0)} Z`;
+  // The current month is not over yet (salary may still be missing): draw it dashed and label it "so far".
+  const inProgress = !drillMonth && points.length > 1 && points.at(-1)![0] === todayIso().slice(0, 7);
+  const solid = inProgress ? points.length - 1 : points.length;
+  const line = (key: "income" | "expenses", from = 0, to = solid) => points.slice(from, to).map(([, value], index) => `${index ? "L" : "M"}${x(from + index)},${y(value[key])}`).join(" ");
+  const area = `${line("income")} L${x(solid - 1)},${y(0)} L${x(0)},${y(0)} Z`;
+  const tap = (index: number, key: string) => {
+    if (touch.current && hover !== index) { setHover(index); return; }
+    if (drillMonth) onDay?.(key); else onDrill(key);
+  };
   const active = hover == null ? null : points[hover];
   const hitWidth = Math.max(step, 40);
 
@@ -59,15 +68,18 @@ export default function Timeline({ rows, drillMonth, onDrill, onBack, onDay }: {
           <path d={area} fill="url(#incomeArea)" />
           <path d={line("income")} className="series-line income" />
           <path d={line("expenses")} className="series-line expense" />
+          {inProgress && <path d={line("income", solid - 1, points.length)} className="series-line income partial" />}
+          {inProgress && <path d={line("expenses", solid - 1, points.length)} className="series-line expense partial" />}
           {hover != null && <line x1={x(hover)} x2={x(hover)} y1={PAD.top} y2={HEIGHT - PAD.bottom} className="crosshair" />}
           {points.map(([key, value], index) => (
             <g key={key}>
               <circle cx={x(index)} cy={y(value.income)} r={hover === index ? 6 : 4.5} className="series-dot income" />
               <circle cx={x(index)} cy={y(value.expenses)} r={hover === index ? 6 : 4.5} className="series-dot expense" />
-              <text x={x(index)} y={306} className="axis-text">{drillMonth ? Number(key.slice(8, 10)) : monthShort(key)}</text>
+              <text x={x(index)} y={306} className={`axis-text ${points.length > 1 && index === points.length - 1 ? "end" : ""}`}>{drillMonth ? Number(key.slice(8, 10)) : `${monthShort(key)}${inProgress && index === points.length - 1 ? " (so far)" : ""}`}</text>
               <rect x={x(index) - hitWidth / 2} y={PAD.top} width={hitWidth} height={HEIGHT - PAD.top - PAD.bottom} className="hit-area"
+                onPointerDown={(event) => { touch.current = event.pointerType !== "mouse"; }}
                 onMouseEnter={() => setHover(index)}
-                onClick={() => (drillMonth ? onDay?.(key) : onDrill(key))} />
+                onClick={() => tap(index, key)} />
             </g>
           ))}
         </svg>
@@ -77,7 +89,7 @@ export default function Timeline({ rows, drillMonth, onDrill, onBack, onDay }: {
             <span><i className="swatch income" />Income <strong>{money.format(active[1].income)}</strong></span>
             <span><i className="swatch expense" />Expenses <strong>{money.format(active[1].expenses)}</strong></span>
             <span>Net <strong>{money.format(active[1].net)}</strong></span>
-            <small>{active[1].count} transactions · tap to {drillMonth ? "open the day" : "see days"}</small>
+            <small>{active[1].count} transactions{inProgress && hover === points.length - 1 ? " · month not over yet" : ""} · tap again to {drillMonth ? "open the day" : "see days"}</small>
           </div>
         )}
       </div>

@@ -1,12 +1,9 @@
 import React, { useState } from "react";
-import { exportExcel } from "../lib/exporter";
-import { CURRENCIES } from "../lib/format";
 import { createModelFile, parseModelFile } from "../lib/ml/modelFile";
-import { createBackup, downloadFile, parseBackup } from "../lib/storage";
+import { downloadFile } from "../lib/storage";
 import { useApp } from "../state";
 import AppIcon from "../components/AppIcon";
 import Icon from "../components/Icon";
-import ImportPanel from "../components/ImportPanel";
 import { Panel } from "../components/ui";
 
 const readFile = (file: File) => file.text();
@@ -44,43 +41,9 @@ export default function Data() {
     }
   };
 
-  const restore = async (file?: File) => {
-    if (!file) return;
-    try {
-      const backup = parseBackup(await readFile(file));
-      app.restore(backup);
-      notify(`Backup restored: ${backup.ledger.length} transactions.`, "success");
-    } catch (error) {
-      notify((error as Error).message, "error");
-    }
-  };
-
   return (
     <div className="data-grid">
-      <div className="span-2"><ImportPanel /></div>
-
-      <Panel eyebrow="EXPORT" title="Excel & backup" subtitle="Your data lives in this browser. Keep a backup file somewhere safe.">
-        <div className="action-list">
-          <button className="action" onClick={async () => notify(await exportExcel(rows, `ledgerly-all-${stamp}.xlsx`))} disabled={!rows.length}>
-            <AppIcon icon="file" gradient={["#4fd16a", "#11902a"]} size={40} />
-            <span><b>Export to Excel</b><small>Transactions, monthly summary and categories</small></span>
-            <Icon name="download" size={18} />
-          </button>
-          <button className="action" onClick={() => { downloadFile(`ledgerly-backup-${stamp}.json`, JSON.stringify(createBackup()), "application/json"); notify("Backup downloaded.", "success"); }}>
-            <AppIcon icon="shield" gradient={["#5aa8ff", "#1f6fd6"]} size={40} />
-            <span><b>Download backup</b><small>Ledger, settings, rules, budgets and goals</small></span>
-            <Icon name="download" size={18} />
-          </button>
-          <label className="action">
-            <input type="file" accept="application/json,.json" hidden onChange={(e) => { restore(e.target.files?.[0]); e.target.value = ""; }} />
-            <AppIcon icon="upload" gradient={["#b5bfd1", "#7a8599"]} size={40} />
-            <span><b>Restore backup</b><small>Replaces the data in this browser</small></span>
-            <Icon name="chevronRight" size={18} />
-          </label>
-        </div>
-      </Panel>
-
-      <Panel eyebrow="ON-DEVICE AI" title="Model file" subtitle="Everything Ledgerly learned, as one downloadable file (a safe JSON version of a pickle — it contains only numbers and words, never code).">
+      <Panel eyebrow="LEARNING" title="What Ledgerly learned" subtitle="Category suggestions improve as you correct them. Move what was learned to another device with this file (it holds only words and numbers).">
         <div className="model-stats">
           <div><strong>{Math.round(categoryModel.documents)}</strong><span>training examples</span></div>
           <div><strong>{categoryModel.classes.length}</strong><span>categories learned</span></div>
@@ -103,15 +66,7 @@ export default function Data() {
         </div>
       </Panel>
 
-      <Panel eyebrow="CURRENCY" title="Ledger currency" subtitle="All amounts are shown in this currency. It is set automatically from your first statement; amounts are never converted.">
-        <div className="add-row">
-          <select aria-label="Currency" value={settings.currency || "EUR"} onChange={(e) => { setSettings({ ...settings, currency: e.target.value }); notify(`Amounts are now shown in ${e.target.value}.`, "success"); }}>
-            {CURRENCIES.map((code) => <option key={code} value={code}>{{ EUR: "Euro (€)", JPY: "Japanese yen (¥)", USD: "US dollar ($)", GBP: "British pound (£)", CHF: "Swiss franc (CHF)" }[code]}</option>)}
-          </select>
-        </div>
-      </Panel>
-
-      <Panel eyebrow="TRANSFERS" title="Your own accounts" subtitle="Money moved to these accounts is a transfer — not income or spending. Matching is by name in the description.">
+      <Panel eyebrow="TRANSFERS" title="Your own accounts" subtitle="Money moved to your own savings, broker or second bank account is not spending. Add a word that appears in those transfers, e.g. the bank name.">
         <form className="add-row" onSubmit={(e) => { e.preventDefault(); addAccount(); }}>
           <input value={account} onChange={(e) => setAccount(e.target.value)} placeholder="e.g. savings account, broker name, your name" aria-label="Account name" />
           <button className="button primary small" type="submit"><Icon name="plus" size={14} />Add</button>
@@ -140,10 +95,10 @@ export default function Data() {
         </div>
       </Panel>
 
-      <Panel eyebrow="DANGER ZONE" title="Delete all data" subtitle="Removes transactions, rules, budgets, goals and the loaded model from this browser. Download a backup first.">
+      <Panel eyebrow="DANGER ZONE" title="Delete all data" subtitle="Removes all transactions, rules, budgets and goals from this device. Download a backup first (More → Download backup).">
         <div className="add-row">
           <input value={confirmClear} onChange={(e) => setConfirmClear(e.target.value)} placeholder='Type "delete" to confirm' aria-label="Confirm deletion" />
-          <button className="button danger small" disabled={confirmClear.trim().toLowerCase() !== "delete"} onClick={() => { app.clearEverything(); setConfirmClear(""); notify("All Ledgerly data was deleted from this browser."); }}>
+          <button className="button danger small" disabled={confirmClear.trim().toLowerCase() !== "delete"} onClick={() => { app.clearEverything(); setConfirmClear(""); notify("All Ledgerly data was deleted from this device."); }}>
             <Icon name="trash" size={14} />Delete everything
           </button>
         </div>

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import type { Transaction } from "../types";
-import { isTransfer, sum } from "../lib/aggregate";
+import { isExpense, isTransfer, sum } from "../lib/aggregate";
 import { dayLabel, money, monthName } from "../lib/format";
 import { useApp } from "../state";
 import Icon from "../components/Icon";
@@ -10,6 +10,7 @@ import ConnectionGraph from "../components/charts/ConnectionGraph";
 import MonthBars from "../components/charts/MonthBars";
 import Timeline from "../components/charts/Timeline";
 import { Panel, Segmented, Stat } from "../components/ui";
+import { InsightsPanel, MonthReviewPanel, SubscriptionsPanel } from "../components/Summaries";
 
 type View = "flow" | "cashflow" | "categories" | "months" | "transfers";
 
@@ -22,20 +23,19 @@ const VIEWS: { value: View; label: string; icon: string }[] = [
 ];
 
 export default function Analyze() {
-  const { rows, periodRows, period, setPeriod, navigate } = useApp();
-  const [view, setView] = useState<View>("flow");
+  const { rows, periodRows, navigate, showRows } = useApp();
+  const [view, setView] = useState<View>("categories");
   const [categoryMode, setCategoryMode] = useState<"bars" | "donut">("donut");
-  const [selection, setSelection] = useState<{ name: string; rows: Transaction[] } | null>(null);
+  // Every tap on a chart opens the matching transactions right away (no hidden list further down).
+  const setSelection = (selection: { name: string; rows: Transaction[] } | null) => { if (selection) showRows(selection.name, selection.rows); };
   const [drill, setDrill] = useState("");
   const [direction, setDirection] = useState<"all" | "sent" | "received">("all");
 
-  const change = (next: View) => { setView(next); setSelection(null); };
+  const change = (next: View) => setView(next);
   const transfers = periodRows.filter(isTransfer);
   const sent = transfers.filter((row) => row.amount < 0);
   const received = transfers.filter((row) => row.amount > 0);
-  const listRows = view === "transfers"
-    ? direction === "sent" ? sent : direction === "received" ? received : transfers
-    : selection?.rows ?? periodRows;
+  const transferRows = direction === "sent" ? sent : direction === "received" ? received : transfers;
 
   return (
     <>
@@ -46,23 +46,23 @@ export default function Analyze() {
       <Panel
         title={VIEWS.find((item) => item.value === view)!.label}
         subtitle={{
-          flow: "Where money comes from and goes to. Select a bubble to list its transactions.",
-          cashflow: "Income and expenses over time. Select a month for daily detail.",
-          categories: "Spending by category. Select a category to list it.",
-          months: "Month-by-month comparison. Select a month to focus the period.",
+          flow: "Where money comes from and goes to. Tap a bubble to see its transactions.",
+          cashflow: "Income and expenses per month. Tap a month for its numbers, tap again for each day.",
+          categories: "Spending by category. Tap a category to see its transactions.",
+          months: "Month-by-month comparison. Tap a month to see its transactions.",
           transfers: "Money moved between your own accounts — excluded from income and spending.",
         }[view]}
         actions={view === "categories" ? <Segmented<"bars" | "donut"> label="Chart style" value={categoryMode} onChange={setCategoryMode} options={[{ value: "donut", label: "Donut" }, { value: "bars", label: "Bars" }]} /> : undefined}
       >
         {view === "flow" && <ConnectionGraph rows={periodRows} onSelect={setSelection} />}
         {view === "cashflow" && (
-          <Timeline rows={rows} drillMonth={drill || (period !== "all" ? period : "")}
-            onDrill={(month) => { setDrill(month); setSelection({ name: monthName(month), rows: rows.filter((row) => row.date.startsWith(month)) }); }}
-            onBack={() => { setDrill(""); setPeriod("all"); setSelection(null); }}
+          <Timeline rows={rows} drillMonth={drill}
+            onDrill={(month) => setDrill(month)}
+            onBack={() => setDrill("")}
             onDay={(day) => setSelection({ name: dayLabel(day), rows: rows.filter((row) => row.date === day) })} />
         )}
-        {view === "categories" && <CategoryChart rows={periodRows} mode={categoryMode} onSelect={(category) => setSelection({ name: category, rows: periodRows.filter((row) => (row.category || "Uncategorized") === category && !isTransfer(row)) })} />}
-        {view === "months" && <MonthBars rows={rows} limit={12} onSelect={(month) => setPeriod(month)} />}
+        {view === "categories" && <CategoryChart rows={periodRows} mode={categoryMode} onSelect={(category) => setSelection({ name: category, rows: periodRows.filter((row) => (row.category || "Uncategorized") === category && isExpense(row)) })} />}
+        {view === "months" && <MonthBars rows={rows} limit={12} onSelect={(month) => setSelection({ name: monthName(month), rows: rows.filter((row) => row.date.startsWith(month)) })} />}
         {view === "transfers" && (
           transfers.length ? (
             <div className="stat-buttons">
@@ -73,20 +73,25 @@ export default function Analyze() {
           ) : (
             <div className="notice">
               <Icon name="transfer" size={18} />
-              <span>No own-account transfers yet. Add your other accounts (e.g. broker, savings, second bank) on the Data tab, or mark a transaction as “Own-account transfer”.</span>
-              <button className="button ghost small" onClick={() => navigate("data")}>Open Data</button>
+              <span>No own-account transfers yet. Add your other accounts (e.g. broker, savings, second bank) under More → More settings, or mark a transaction as “Own-account transfer”.</span>
+              <button className="button ghost small" onClick={() => navigate("data")}>Open settings</button>
             </div>
           )
         )}
       </Panel>
 
-      <Panel
-        title={view === "transfers" ? "Transfers" : selection ? selection.name : "Transactions behind this chart"}
-        subtitle={`${listRows.length} transactions`}
-        actions={selection ? <button className="button ghost small" onClick={() => setSelection(null)}><Icon name="close" size={14} />Clear selection</button> : undefined}
-      >
-        <TransactionList rows={listRows} grouped limit={200} />
-      </Panel>
+      {view === "transfers" && transfers.length > 0 && (
+        <Panel title="Transfers" subtitle={`${transferRows.length} transactions`}>
+          <TransactionList rows={transferRows} grouped limit={200} />
+        </Panel>
+      )}
+
+      <InsightsPanel />
+
+      <div className="grid-2">
+        <SubscriptionsPanel />
+        <MonthReviewPanel />
+      </div>
     </>
   );
 }

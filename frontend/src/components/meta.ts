@@ -35,11 +35,18 @@ export const colorFor = (category: string | undefined, dark: boolean) => metaFor
 export const PAGES = [
   { id: "home", label: "Home", icon: "home", gradient: ["#7c8cff", "#4b3fe0"] },
   { id: "activity", label: "Activity", icon: "list", gradient: ["#5ad8ff", "#1f8be0"] },
-  { id: "analyze", label: "Analyze", icon: "chart", gradient: ["#ffb35c", "#f06d2d"] },
-  { id: "plan", label: "Plan", icon: "target", gradient: ["#5fe3a1", "#11a368"] },
+  { id: "analyze", label: "Insights", icon: "chart", gradient: ["#ffb35c", "#f06d2d"] },
   { id: "save", label: "Save", icon: "piggy", gradient: ["#ffd76a", "#f0a020"] },
+  { id: "more", label: "More", icon: "dots", gradient: ["#a9b4c8", "#5d6880"] },
+  { id: "plan", label: "Budgets", icon: "target", gradient: ["#5fe3a1", "#11a368"] },
   { id: "ask", label: "Ask", icon: "sparkle", gradient: ["#ff8ed1", "#a14ef0"] },
-  { id: "data", label: "Data", icon: "database", gradient: ["#a9b4c8", "#5d6880"] },
+  { id: "data", label: "Settings", icon: "sliders", gradient: ["#a9b4c8", "#5d6880"] },
 ] as const;
 
 export type PageId = (typeof PAGES)[number]["id"];
+
+/** The five tabs of the bottom tab bar; the other pages open from "More". */
+export const TABS: PageId[] = ["home", "activity", "analyze", "save", "more"];
+
+/** The tab that is highlighted for a page (pages reached from More highlight More). */
+export const tabOf = (page: PageId): PageId => (TABS.includes(page) ? page : "more");

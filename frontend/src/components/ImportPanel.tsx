@@ -1,6 +1,5 @@
-import React, { useState } from "react";
-import type { Transaction, TransactionType } from "../types";
-import { CATEGORIES } from "../types";
+import React, { useEffect, useState } from "react";
+import type { Transaction } from "../types";
 import { keyOf } from "../lib/aggregate";
 import { categorizeRows } from "../lib/ml/classifier";
 import { transactionType } from "../lib/categorize";
@@ -10,31 +9,73 @@ import { useApp } from "../state";
 import Icon from "./Icon";
 import { Panel } from "./ui";
 
-type QueueRow = Transaction & { id: string; duplicate?: boolean };
+type FoundRow = Transaction & { id: string; duplicate?: boolean };
 
-const INTRO = "PDFs are read on this device — nothing is uploaded. German, English, French, Spanish and Japanese statements are supported.";
+const INTRO = "Statements are read on this device — nothing is uploaded. German, English, French, Spanish and Japanese PDFs work.";
 
-export default function ImportPanel() {
+/**
+ * Statement import, as simple as loading the demo: choose PDFs and the transactions are added
+ * straight away. Rows with a real problem are marked "Check" and can be fixed in Activity.
+ * `embedded` renders it without its own card (inside the "Add statements" sheet).
+ */
+export default function ImportPanel({ embedded = false, onQueueChange, onSaved }: {
+  embedded?: boolean;
+  /** Reports when reading or a password prompt is in progress, so the sheet is not closed by accident. */
+  onQueueChange?: (count: number) => void;
+  onSaved?: () => void;
+} = {}) {
   const { rows: ledger, categoryModel, memory, settings, setSettings, saveImported, notify } = useApp();
-  const [queue, setQueue] = useState<QueueRow[]>([]);
   const [message, setMessage] = useState(INTRO);
   const [notes, setNotes] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [locked, setLocked] = useState<{ file: File; rest: File[]; wrong: boolean } | null>(null);
+  /** A PDF that needs a password; rows already read from earlier files wait in `pending`. */
+  const [locked, setLocked] = useState<{ file: File; rest: File[]; wrong: boolean; pending: FoundRow[]; notes: string[] } | null>(null);
   const [password, setPassword] = useState("");
+  useEffect(() => { onQueueChange?.(busy || locked ? 1 : 0); }, [busy, locked, onQueueChange]);
+
+  /** Adds what was found to the ledger and reports it in one short message. */
+  const finish = (found: FoundRow[], messages: string[]) => {
+    setNotes(messages);
+    if (!found.length) {
+      setMessage("No transactions were recognized in this PDF. Is it a bank or card statement downloaded from online banking (not a scan or photo)?");
+      return;
+    }
+    const fresh = found.filter((row) => !row.duplicate && row.date && row.description && Number.isFinite(row.amount));
+    if (!fresh.length) {
+      setMessage(`All ${found.length} transactions in this statement are already in your ledger.`);
+      return;
+    }
+    const added = saveImported(fresh.map(({ duplicate: _duplicate, ...row }) => row));
+    const check = fresh.filter((row) => row.needsReview).length;
+    const skipped = found.length - added;
+    const currencyWarning = messages.find((note) => note.includes("not converted"));
+    notify([
+      `${added} transactions added`,
+      check ? `${check} marked “Check” in Activity` : "",
+      skipped ? `${skipped} already imported` : "",
+      currencyWarning ? "different currency — see More → Settings" : "",
+    ].filter(Boolean).join(" · "), currencyWarning ? "error" : "success");
+    setMessage(INTRO);
+    setNotes([]);
+    onSaved?.();
+  };
 
   /** Reads files one after another; stops to ask when a PDF needs a password. */
-  const importFiles = async (files: File[], passwordForFirst?: string) => {
+  const importFiles = async (files: File[], passwordForFirst?: string, carried: FoundRow[] = [], carriedNotes: string[] = []) => {
     const pdfs = files.filter((file) => /\.pdf$/i.test(file.name) || file.type === "application/pdf");
     if (!pdfs.length) {
       if (files.length) notify("Choose PDF files.", "error");
+      else if (carried.length) finish(carried, carriedNotes);
       return;
     }
     setBusy(true);
-    const found: QueueRow[] = [];
-    const messages: string[] = [];
+    const found: FoundRow[] = [...carried];
+    const messages: string[] = [...carriedNotes];
+    // Already in the ledger, or already read from another file of this import.
     const known = new Set(ledger.map(keyOf));
+    const fromFile = new Map<string, string | undefined>();
+    found.forEach((row) => fromFile.set(keyOf(row), row.sourceFile));
     let currency = getCurrency();
     try {
       for (let i = 0; i < pdfs.length; i += 1) {
@@ -42,21 +83,19 @@ export default function ImportPanel() {
         setMessage(`Reading ${file.name}${pdfs.length > 1 ? ` (${i + 1} of ${pdfs.length})` : ""}…`);
         try {
           const result = await readStatement(file, i === 0 ? passwordForFirst : undefined);
-          const languageName = result.language === "ja" ? "Japanese" : "European";
-          messages.push(`${file.name}: ${result.transactions.length} rows · ${languageName} format${result.currency ? ` · ${result.currency}` : ""}${result.card ? " · card statement" : ""}`);
           messages.push(...result.warnings.map((warning) => `${file.name}: ${warning}`));
           if (result.currency && isCurrency(result.currency) && result.currency !== currency) {
             if (!ledger.length && !found.length) {
               currency = result.currency;
               setSettings({ ...settings, currency });
-              messages.push(`Your ledger currency was set to ${currency} to match this statement.`);
             } else {
               messages.push(`${file.name} is in ${result.currency}, but your ledger is in ${currency}. Amounts are not converted — import statements in one currency only.`);
             }
           }
           const categorized = categorizeRows(result.transactions, categoryModel, memory).map((row) => {
-            const duplicate = known.has(keyOf(row));
-            known.add(keyOf(row));
+            const key = keyOf(row);
+            const duplicate = known.has(key) || (fromFile.has(key) && fromFile.get(key) !== row.sourceFile);
+            if (!fromFile.has(key)) fromFile.set(key, row.sourceFile);
             return {
               ...row,
               id: crypto.randomUUID(),
@@ -67,24 +106,14 @@ export default function ImportPanel() {
           found.push(...categorized);
         } catch (error) {
           if (error instanceof StatementError && (error.code === "password" || error.code === "wrong-password")) {
-            setQueue((current) => [...current, ...found]);
-            setNotes((current) => [...current, ...messages]);
-            setLocked({ file, rest: pdfs.slice(i + 1), wrong: error.code === "wrong-password" });
-            setMessage(`${file.name} is password protected. Enter the password to continue.`);
+            setLocked({ file, rest: pdfs.slice(i + 1), wrong: error.code === "wrong-password", pending: found, notes: messages });
+            setMessage(`${file.name} is protected with a password. Enter it to continue.`);
             return;
           }
-          const text = `${file.name}: ${(error as Error).message}`;
-          messages.push(text);
-          notify(text, "error");
+          messages.push(`${file.name}: ${(error as Error).message}`);
         }
       }
-      setQueue((current) => [...current, ...found]);
-      setNotes((current) => [...current, ...messages]);
-      const review = found.filter((row) => row.needsReview).length;
-      const duplicates = found.filter((row) => row.duplicate).length;
-      setMessage(found.length
-        ? `${found.length} rows found${review ? ` · ${review} to review (highlighted)` : ""}${duplicates ? ` · ${duplicates} already in your ledger (will be skipped)` : ""}. Check them, then save.`
-        : "No transactions were recognized. Check the notes below.");
+      finish(found, messages);
     } finally {
       setBusy(false);
     }
@@ -92,43 +121,34 @@ export default function ImportPanel() {
 
   const unlock = () => {
     if (!locked) return;
-    const { file, rest } = locked;
+    const { file, rest, pending, notes: pendingNotes } = locked;
     setLocked(null);
     const value = password;
     setPassword("");
-    importFiles([file, ...rest], value);
+    importFiles([file, ...rest], value, pending, pendingNotes);
   };
 
-  const update = (id: string, patch: Partial<Transaction>) =>
-    setQueue((rows) => rows.map((row) => (row.id === id ? { ...row, ...patch } : row)));
-
-  const save = () => {
-    const valid = queue.filter((row) => row.date && row.description && Number.isFinite(row.amount));
-    const added = saveImported(valid.map(({ needsReview, duplicate: _duplicate, ...row }) => ({ ...row, ...(needsReview ? { needsReview } : {}) })));
-    setQueue([]);
-    setNotes([]);
-    setMessage(`${added} new transactions saved${valid.length - added ? ` · ${valid.length - added} duplicates skipped` : ""}.`);
-    notify(`${added} transactions added to your ledger.`, "success");
+  const skip = () => {
+    if (!locked) return;
+    const { rest, pending, notes: pendingNotes } = locked;
+    setLocked(null);
+    setPassword("");
+    importFiles(rest, undefined, pending, pendingNotes);
   };
 
-  const discard = () => {
-    setQueue([]);
-    setNotes([]);
-    setMessage(INTRO);
-  };
-
-  return (
-    <Panel eyebrow="IMPORT" title="Add bank or card statements" subtitle={message}>
+  const body = (
+    <>
+      {embedded && <p className="import-message">{message}</p>}
       <label
         className={`dropzone ${dragging ? "dragging" : ""} ${busy ? "busy" : ""}`}
         onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
         onDrop={(event) => { event.preventDefault(); setDragging(false); if (!busy) importFiles([...event.dataTransfer.files]); }}
       >
-        <input type="file" accept="application/pdf,.pdf" multiple disabled={busy} onChange={(event) => { importFiles([...(event.target.files || [])]); event.target.value = ""; }} />
-        <Icon name="upload" size={30} />
-        <strong>{busy ? "Reading PDF…" : "Choose or drop PDF statements"}</strong>
-        <span>Several files at once · up to 30 MB each · works offline</span>
+        <input type="file" accept="application/pdf,.pdf" multiple disabled={busy || !!locked} onChange={(event) => { importFiles([...(event.target.files || [])]); event.target.value = ""; }} />
+        {busy ? <span className="spinner" aria-hidden="true" /> : <Icon name="upload" size={30} />}
+        <strong>{busy ? "Reading your statement…" : "Choose PDF statements"}</strong>
+        <span>From Files, iCloud Drive or Downloads · several at once · works offline</span>
       </label>
 
       {locked && (
@@ -136,7 +156,7 @@ export default function ImportPanel() {
           <input type="password" autoFocus value={password} onChange={(event) => setPassword(event.target.value)}
             placeholder={locked.wrong ? "Wrong password — try again" : `Password for ${locked.file.name}`} aria-label="PDF password" autoComplete="off" />
           <button className="button primary small" type="submit" disabled={!password}><Icon name="lock" size={14} />Open</button>
-          <button className="button ghost small" type="button" onClick={() => { const rest = locked.rest; setLocked(null); if (rest.length) importFiles(rest); else setMessage(INTRO); }}>Skip</button>
+          <button className="button ghost small" type="button" onClick={skip}>Skip</button>
         </form>
       )}
 
@@ -145,44 +165,8 @@ export default function ImportPanel() {
           {notes.map((note, index) => <li key={index}>{note}</li>)}
         </ul>
       )}
-
-      {queue.length > 0 && (
-        <>
-          <div className="review-table">
-            <table>
-              <thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Category</th><th>Type</th><th>Confidence</th><th /></tr></thead>
-              <tbody>
-                {queue.map((row) => (
-                  <tr key={row.id} className={`${row.needsReview ? "needs-review" : ""} ${row.duplicate ? "duplicate" : ""}`} title={row.duplicate ? "Already in your ledger — will be skipped" : undefined}>
-                    <td><input type="date" value={row.date} onChange={(e) => update(row.id, { date: e.target.value })} /></td>
-                    <td><input value={row.description} onChange={(e) => update(row.id, { description: e.target.value })} /></td>
-                    <td><input type="number" step="any" inputMode="decimal" value={row.amount} onChange={(e) => update(row.id, { amount: Number(e.target.value) })} /></td>
-                    <td>
-                      <select value={String(row.category || "Uncategorized")} onChange={(e) => update(row.id, { category: e.target.value, categorySource: "user", confidence: 1, needsReview: false })}>
-                        {CATEGORIES.map((category) => <option key={category}>{category}</option>)}
-                      </select>
-                    </td>
-                    <td>
-                      <select value={row.type || "auto"} onChange={(e) => update(row.id, { type: e.target.value === "auto" ? undefined : (e.target.value as TransactionType) })}>
-                        <option value="auto">Auto</option>
-                        <option value="expense">Expense</option>
-                        <option value="income">Income</option>
-                        <option value="transfer">Transfer</option>
-                      </select>
-                    </td>
-                    <td><span className={`confidence ${(row.confidence ?? 0) < 0.6 ? "low" : ""}`}>{row.duplicate ? "dup" : `${Math.round((row.confidence ?? 0) * 100)}%`}</span></td>
-                    <td><button className="icon-button" aria-label="Remove row" onClick={() => setQueue((rows) => rows.filter((item) => item.id !== row.id))}><Icon name="close" size={16} /></button></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="sheet-actions">
-            <button className="button ghost" onClick={discard}>Discard</button>
-            <button className="button primary" onClick={save}><Icon name="check" size={16} />Save {queue.filter((row) => !row.duplicate).length} rows</button>
-          </div>
-        </>
-      )}
-    </Panel>
+    </>
   );
+  if (embedded) return <div className="import-sheet">{body}</div>;
+  return <Panel eyebrow="IMPORT" title="Add bank or card statements" subtitle={message}>{body}</Panel>;
 }

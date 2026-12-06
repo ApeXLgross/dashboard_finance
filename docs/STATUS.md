@@ -23,6 +23,12 @@
   - Robustness: an error screen with backup download, a warning when the device refuses to save, persistent-storage request, and validation of saved plan data.
   - Verified with 40 unit tests and an end-to-end run of the production build in headless Chrome emulating iPad and iPhone, including an offline import. All test PDFs are fictional.
 
+- **Simple redesign (2026-12-06, after user feedback):**
+  - Banking-app look with a labelled 5-tab bar and a Home with one summary card, quick actions, top categories and latest transactions. Import is a small "Add statements" panel instead of a large box.
+  - Importing now saves automatically, like the demo data. Before, the Save button sat at the bottom of an 11,000 px review table, so the dashboard stayed empty.
+  - With the real German statement: 183 rows added; "Check" flags went from 67 to 1; uncategorized rows went from 66 to 2 (bank transfers are now "Other"). Re-importing adds 0 rows.
+  - Insights charts open the matching transactions on tap. The cash flow chart works by touch and marks the unfinished month.
+
 ## Next
 
 1. Published at https://apexlgross.github.io/dashboard_finance/ (verified on 2026-12-06 with the iPad emulation test, including an offline import). Still to do: open it on a real iPad in Safari, add it to the Home Screen and try an import in airplane mode.
@@ -37,6 +43,8 @@
 - ~~Should the app run only locally, or be hosted later?~~ Decided: a static, installable web app that keeps all data on the device (see DECISIONS.md).
 
 ## Change history
+
+- 2026-12-06 — Simple redesign, automatic import, categorization and review-flag fixes, touch-friendly charts (see AGENTS.md change log).
 
 - 2026-12-06 — `.github/workflows/deploy-pages.yml`, `README.md`, `docs/`: Published the app on GitHub Pages via the `gh-pages` branch; the workflow now updates that branch on every push.
 

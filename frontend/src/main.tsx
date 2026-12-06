@@ -7,6 +7,7 @@ import "./styles/layout.css";
 import "./styles/components.css";
 import "./styles/charts.css";
 import "./styles/pages.css";
+import "./styles/simple.css";
 
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

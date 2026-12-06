@@ -30,6 +30,10 @@ The language, currency (EUR, JPY, USD, GBP, CHF) and number style are detected p
 6. **Order and checks.** Statements listed newest first are reversed. Each balance is checked against the previous balance plus the amount, and mismatches are marked **Review**.
 7. **Duplicates.** If a statement has balances, a repeated line is ignored. If it has none, a repeated line is kept and marked **Review**, because two equal payments on the same day can be real. Rows already in the ledger are shown dimmed and are not saved again.
 
+## In the app
+
+**Add statement** (Home, or More → Add statements) opens a small panel. Choose one or more PDFs; the transactions are saved straight away and Home updates, just like the demo data. A short message reports what happened, for example "183 transactions added · 1 marked “Check” in Activity". Rows that need a look can be filtered in Activity under **To check**. Open a row to edit it or confirm it with **Looks right**.
+
 ## Currency
 
 The first imported statement sets the ledger currency. A statement in a different currency imports with a warning, because amounts are never converted. The currency can be changed on the Data page.

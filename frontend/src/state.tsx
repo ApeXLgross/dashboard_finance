@@ -32,6 +32,11 @@ export interface AppApi {
   months: string[];
   dark: boolean;
   today: string;
+  /** auto | light | dark */
+  theme: string;
+  setTheme: (theme: string) => void;
+  /** Opens the "Add statements" panel. */
+  openImport: () => void;
 
   settings: Settings;
   setSettings: (settings: Settings) => void;

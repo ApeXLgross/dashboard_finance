@@ -87,7 +87,7 @@ export default function Ask() {
           <li><b>Classify</b> — a Naive Bayes model trained on example questions decides what you are asking (spending, forecast, savings plan…).</li>
           <li><b>Calculate</b> — the answer is computed from your ledger with the same maths as the dashboard.</li>
         </ol>
-        <p className="muted">The model can be downloaded as a file (and loaded on another computer) on the Data tab.</p>
+        <p className="muted">The model can be downloaded as a file (and loaded on another computer) under More → More settings.</p>
         {messages.length > 0 && <button className="button ghost small" onClick={() => setMessages([])}><Icon name="trash" size={14} />Clear chat</button>}
       </aside>
     </div>

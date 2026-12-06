@@ -27,7 +27,7 @@ export default function Plan() {
   const forecast = useMemo(() => forecastNextMonth(rows, recurring), [rows, recurring]);
   const projection = useMemo(() => projectMonthEnd(rows, recurring, plan.savingsTarget), [rows, recurring, plan.savingsTarget]);
 
-  if (!rows.length) return <Panel><Empty icon="target">Import at least one statement (or load demo data on the Data tab) to start planning.</Empty></Panel>;
+  if (!rows.length) return <Panel><Empty icon="target">Import at least one statement (or try the demo data) to start planning.</Empty></Panel>;
 
   return (
     <>

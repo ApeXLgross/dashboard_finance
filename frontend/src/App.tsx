@@ -6,20 +6,21 @@ import { generateDemoData } from "./lib/demo";
 import { monthName, setCurrency, todayIso } from "./lib/format";
 import { buildInsights, findRecurring } from "./lib/insights";
 import { trainIntentModel } from "./lib/ml/assistant";
-import { train, type MerchantMemory } from "./lib/ml/classifier";
+import { REVIEW_THRESHOLD, categorizeRows, train, type MerchantMemory } from "./lib/ml/classifier";
 import type { LedgerlyModelFile } from "./lib/ml/modelFile";
 import { mergeNB } from "./lib/ml/naiveBayes";
 import {
-  EMPTY_PLAN, clearAll, loadImportedModel, loadLedger, loadMemory, loadPlan, loadSettings, loadTheme,
+  EMPTY_PLAN, categoryRulesOutdated, clearAll, markCategoryRulesCurrent, loadImportedModel, loadLedger, loadMemory, loadPlan, loadSettings, loadTheme,
   onStorageError, requestPersistentStorage, restoreBackup, saveImportedModel, saveLedger, saveMemory, savePlan, saveSettings, saveTheme, type Backup,
 } from "./lib/storage";
 import { AppContext, type ActivityFilter, type AppApi, type TransactionPatch } from "./state";
 import AppIcon from "./components/AppIcon";
-import Dock from "./components/Dock";
+import ImportPanel from "./components/ImportPanel";
+import TabBar from "./components/TabBar";
 import Icon from "./components/Icon";
 import TransactionList from "./components/TransactionList";
 import TransactionModal from "./components/TransactionModal";
-import { PAGES, type PageId } from "./components/meta";
+import { PAGES, TABS, type PageId } from "./components/meta";
 import { Sheet } from "./components/ui";
 import Home from "./pages/Home";
 import Activity from "./pages/Activity";
@@ -28,15 +29,17 @@ import Plan from "./pages/Plan";
 import Save from "./pages/Save";
 import Ask from "./pages/Ask";
 import Data from "./pages/Data";
+import More from "./pages/More";
 
 const SUBTITLES: Record<PageId, string> = {
-  home: "Your money at a glance",
-  activity: "Every transaction, searchable and editable",
-  analyze: "Charts you can click into",
-  plan: "Budgets, goals, what-ifs and forecasts",
-  save: "Reach a yearly goal and your dreams — fixed costs stay, flexible ones are optimized",
-  ask: "Questions answered by your on-device model",
-  data: "Import, export, backups and your model file",
+  home: "",
+  activity: "Search, filter and edit every transaction",
+  analyze: "Charts and things worth a look — tap anything to see the transactions",
+  save: "Set a yearly goal: fixed costs stay, flexible ones are trimmed for you",
+  more: "",
+  plan: "Monthly budgets, goals, what-ifs and forecast",
+  ask: "Ask about your spending in plain English — answered on this device",
+  data: "Own accounts, learned rules, demo data and resetting the app",
 };
 
 const withIds = (rows: Transaction[]) => rows.map((row) => (row.id ? row : { ...row, id: crypto.randomUUID() }));
@@ -61,7 +64,10 @@ export default function App() {
   const [importedModel, setImportedModel] = useState<LedgerlyModelFile | null>(loadImportedModel);
   const [theme, setTheme] = useState(loadTheme);
   const [page, setPage] = useState<PageId>("home");
-  const [period, setPeriod] = useState("all");
+  // "latest" follows the newest imported month, like a banking app showing this month.
+  const [period, setPeriod] = useState("latest");
+  const [importOpen, setImportOpen] = useState(false);
+  const [importQueue, setImportQueue] = useState(0);
   const [activityFilter, setActivityFilter] = useState<ActivityFilter>({});
   const [selected, setSelected] = useState<Transaction | null>(null);
   const [sheet, setSheet] = useState<{ title: string; rows: Transaction[] } | null>(null);
@@ -94,12 +100,27 @@ export default function App() {
   // Derived data — every view reads from these, so numbers always agree.
   const rows = useMemo(() => ledger.map((row) => ({ ...row, type: transactionType(row, settings), autoType: !row.type })), [ledger, settings]);
   const months = useMemo(() => monthsIn(rows).reverse(), [rows]);
-  const activePeriod = period === "all" || months.includes(period) ? period : "all";
+  const activePeriod = period === "latest" ? (months[0] ?? "all") : period === "all" || months.includes(period) ? period : "all";
   const periodRows = useMemo(() => (activePeriod === "all" ? rows : rows.filter((row) => row.date.startsWith(activePeriod))), [rows, activePeriod]);
   const categoryModel = useMemo(() => train(ledger, importedModel?.categoryModel), [ledger, importedModel, settings.currency]);
   const intentModel = useMemo(() => (importedModel?.intentModel ? mergeNB(trainIntentModel(), importedModel.intentModel) : trainIntentModel()), [importedModel]);
   const recurring = useMemo(() => findRecurring(rows), [rows]);
   const insights = useMemo(() => buildInsights(rows, recurring), [rows, recurring, settings.currency]);
+
+  // One-time repair after a rules update: re-sort categories the app chose itself (never the user's
+  // own choices) and drop old "check" flags that only meant "unsure category".
+  useEffect(() => {
+    if (!categoryRulesOutdated()) return;
+    markCategoryRulesCurrent();
+    const automatic = (row: Transaction) => !row.demo && row.categorySource !== "user" && row.categorySource !== "memory";
+    if (!ledger.some(automatic)) return;
+    const trusted = train(ledger.filter((row) => !automatic(row)), importedModel?.categoryModel);
+    setLedger(ledger.map((row) => {
+      if (!automatic(row)) return row;
+      const readerFlag = Boolean(row.needsReview) && (row.confidence ?? 0) >= REVIEW_THRESHOLD;
+      return categorizeRows([{ ...row, needsReview: readerFlag || undefined }], trusted, memory)[0];
+    }));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const notify = useCallback((message: string, tone: "info" | "success" | "error" = "info") => {
     window.clearTimeout(toastTimer.current);
@@ -112,7 +133,7 @@ export default function App() {
     onStorageError(() => {
       if (warned) return;
       warned = true;
-      notify("This device did not save your latest changes (storage full or private browsing). Download a backup on the Data tab.", "error");
+      notify("This device did not save your latest changes (storage full or private browsing). Download a backup under More.", "error");
     });
     requestPersistentStorage();
     return () => onStorageError(null);
@@ -126,11 +147,16 @@ export default function App() {
   };
 
   const saveImported = (incoming: Transaction[]) => {
+    // Skip rows already in the ledger, and rows repeated by another file of the same import
+    // (overlapping statements). Two identical payments inside one statement are both real and kept;
+    // the PDF parser already drops repeats that the balance column proves to be the same booking.
     const seen = new Set(ledger.map(keyOf));
+    const batch = new Map<string, string | undefined>();
     const additions = withIds(incoming).filter((row) => {
       const key = keyOf(row);
       if (seen.has(key)) return false;
-      seen.add(key);
+      if (batch.has(key) && batch.get(key) !== row.sourceFile) return false;
+      batch.set(key, row.sourceFile);
       return true;
     });
     if (additions.length) setLedger([...ledger, ...additions]);
@@ -166,6 +192,7 @@ export default function App() {
 
   const api: AppApi = {
     rows, periodRows, period: activePeriod, setPeriod, months, dark, today: todayIso(),
+    theme, setTheme, openImport: () => setImportOpen(true),
     settings, setSettings, plan, setPlan, memory,
     removeMemory: (key) => { const { [key]: _removed, ...rest } = memory; setMemory(rest); },
     recurring, insights, categoryModel, intentModel, importedModel,
@@ -178,7 +205,8 @@ export default function App() {
     deleteTransaction: (id) => setLedger(ledger.filter((row) => row.id !== id)),
     loadDemo: () => {
       const added = saveImported(generateDemoData(new Date()));
-      notify(`${added} fictional demo transactions loaded. Remove them any time on the Data tab.`, "success");
+      setPeriod("latest");
+      notify(`${added} fictional demo transactions loaded. Remove them any time under More → Settings.`, "success");
       setPage("home");
     },
     removeDemo: () => { setLedger(ledger.filter((row) => !row.demo)); notify("Demo data removed."); },
@@ -196,7 +224,7 @@ export default function App() {
       setMemoryState({});
       setPlanState(EMPTY_PLAN);
       setImportedModel(null);
-      setPeriod("all");
+      setPeriod("latest");
     },
     importModel: (model) => {
       setImportedModel(model);
@@ -210,50 +238,56 @@ export default function App() {
   const current = PAGES.find((item) => item.id === page)!;
   const reviewCount = rows.filter((row) => row.needsReview).length;
   const alertCount = insights.filter((item) => item.severity !== "info").length;
-  const cycleTheme = () => setTheme(theme === "auto" ? "light" : theme === "light" ? "dark" : "auto");
+  const fromMore = !TABS.includes(page);
 
   return (
     <AppContext.Provider value={api}>
-      <div className="wallpaper" aria-hidden="true"><i /><i /><i /><i /></div>
       <div className="app">
-        <header className="topbar glass">
-          <button className="brand" onClick={() => navigate("home")}>
-            <AppIcon icon="wallet" gradient={["#7c8cff", "#4b3fe0"]} size={34} />
-            <span>ledger<b>ly</b></span>
-          </button>
-          <span className="status-chip"><Icon name="lock" size={12} />On-device · offline</span>
+        <header className="topbar">
+          {fromMore
+            ? <button className="back-button" onClick={() => navigate("more")}><Icon name="chevronLeft" size={20} />More</button>
+            : (
+              <button className="brand" onClick={() => navigate("home")}>
+                <AppIcon icon="wallet" gradient={["#7c8cff", "#4b3fe0"]} size={30} />
+                <span>ledger<b>ly</b></span>
+              </button>
+            )}
           <div className="topbar-right">
-            {showPeriod && (
+            {showPeriod && rows.length > 0 && (
               <select aria-label="Period" value={activePeriod} onChange={(event) => setPeriod(event.target.value)}>
-                <option value="all">All months</option>
                 {months.map((month) => <option key={month} value={month}>{monthName(month)}</option>)}
+                <option value="all">All months</option>
               </select>
             )}
-            <span className="count">{rows.length} transactions</span>
           </div>
         </header>
 
-        <main key={page} className="page">
-          <div className="page-title">
-            <AppIcon icon={current.icon} gradient={current.gradient} size={54} />
-            <div>
+        <main key={page} className={`page page-${page}`}>
+          {page !== "home" && (
+            <div className="page-title">
               <h1>{current.label}</h1>
-              <p>{SUBTITLES[page]}</p>
+              {SUBTITLES[page] && <p>{SUBTITLES[page]}</p>}
             </div>
-          </div>
+          )}
           {page === "home" && <Home />}
           {page === "activity" && <Activity />}
           {page === "analyze" && <Analyze />}
           {page === "plan" && <Plan />}
           {page === "save" && <Save />}
           {page === "ask" && <Ask />}
+          {page === "more" && <More />}
           {page === "data" && <Data />}
-          <footer className="footer">Ledgerly keeps everything in this browser and on your computer. Verify imported rows against the original statement.</footer>
         </main>
       </div>
 
-      <Dock page={page} onNavigate={(next) => navigate(next)} theme={theme} onTheme={cycleTheme} badges={{ activity: reviewCount, home: alertCount }} />
+      <TabBar page={page} onNavigate={(next) => navigate(next)} badges={{ activity: reviewCount, analyze: alertCount }} />
 
+      {importOpen && (
+        <Sheet title="Add statements" wide locked={importQueue > 0} onClose={() => { setImportOpen(false); setImportQueue(0); }}>
+          <ImportPanel embedded onQueueChange={setImportQueue}
+            onSaved={() => { setImportOpen(false); setImportQueue(0); setPeriod("latest"); navigate("home"); }} />
+        </Sheet>
+      )}
       {selected && <TransactionModal key={selected.id} row={rows.find((row) => row.id === selected.id) || selected} onClose={() => setSelected(null)} />}
       {sheet && !selected && (
         <Sheet title={sheet.title} onClose={() => setSheet(null)} wide>
@@ -261,7 +295,7 @@ export default function App() {
         </Sheet>
       )}
       {toast && (
-        <div key={toast.id} className={`toast glass ${toast.tone}`} role="status">
+        <div key={toast.id} className={`toast ${toast.tone}`} role="status">
           <Icon name={toast.tone === "error" ? "alert" : toast.tone === "success" ? "check" : "sparkle"} size={17} />
           <span>{toast.message}</span>
         </div>

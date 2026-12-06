@@ -9,7 +9,7 @@ import { CategoryIcon } from "./AppIcon";
 import Icon from "./Icon";
 import { Sheet } from "./ui";
 
-const SOURCE_LABEL = { rule: "Keyword rule", learned: "Learned model", memory: "Your merchant rule", user: "You" } as const;
+const SOURCE_LABEL = { rule: "Recognised from the description", learned: "Learned from your earlier choices", memory: "Your rule for this merchant", user: "You" } as const;
 
 export default function TransactionModal({ row, onClose }: { row: Transaction; onClose: () => void }) {
   const { rows, updateTransaction, deleteTransaction, notify } = useApp();
@@ -64,11 +64,17 @@ export default function TransactionModal({ row, onClose }: { row: Transaction; o
             <div><dt>Date</dt><dd>{fullDate(row.date)}</dd></div>
             <div><dt>Type</dt><dd>{kind === "transfer" ? "Own-account transfer" : kind === "income" ? "Income" : "Expense"}{row.autoType ? " · auto" : ""}</dd></div>
             <div><dt>Category</dt><dd>{row.category || "Uncategorized"}</dd></div>
-            <div><dt>Categorized by</dt><dd>{row.categorySource ? SOURCE_LABEL[row.categorySource] : "—"}{row.confidence != null && row.categorySource === "learned" ? ` · ${Math.round(row.confidence * 100)}%` : ""}</dd></div>
-            <div><dt>Balance after</dt><dd>{row.balance == null ? "—" : money.format(row.balance)}</dd></div>
+            <div><dt>Category from</dt><dd>{row.categorySource ? SOURCE_LABEL[row.categorySource] : "—"}{row.confidence != null && row.categorySource === "learned" ? ` (${Math.round(row.confidence * 100)}% sure)` : ""}</dd></div>
+            {row.balance != null && <div><dt>Balance after</dt><dd>{money.format(row.balance)}</dd></div>}
             <div><dt>Source</dt><dd>{row.sourceFile || "Manual entry"}</dd></div>
           </dl>
-          {row.needsReview && <p className="notice warn"><Icon name="alert" size={16} /> This row did not reconcile with the statement balance or had a low-confidence category. Please check it.</p>}
+          {row.needsReview && (
+            <p className="notice warn">
+              <Icon name="alert" size={16} />
+              <span>Please check this one: the amount, its +/− sign or the category could not be confirmed from the statement.</span>
+              <button className="button ghost small" onClick={() => { updateTransaction(row.id!, row.autoType ? {} : { type: row.type }); notify("Marked as checked.", "success"); }}><Icon name="check" size={14} />Looks right</button>
+            </p>
+          )}
           <div className="sheet-actions">
             {confirmDelete ? (
               <>

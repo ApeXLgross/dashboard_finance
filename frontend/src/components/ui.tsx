@@ -45,14 +45,18 @@ export function Empty({ icon = "sparkle", children }: { icon?: string; children:
   );
 }
 
-export function Sheet({ title, onClose, children, wide = false }: { title: React.ReactNode; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
+export function Sheet({ title, onClose, children, wide = false, locked = false }: {
+  title: React.ReactNode; onClose: () => void; children: React.ReactNode; wide?: boolean;
+  /** When true, tapping outside or pressing Escape does not close it (e.g. unsaved import rows). */
+  locked?: boolean;
+}) {
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && !locked && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, locked]);
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
+    <div className="sheet-backdrop" onClick={() => !locked && onClose()}>
       <article className={`glass sheet ${wide ? "wide" : ""}`} role="dialog" aria-modal="true" onClick={(event) => event.stopPropagation()}>
         <header className="sheet-head">
           <h2>{title}</h2>

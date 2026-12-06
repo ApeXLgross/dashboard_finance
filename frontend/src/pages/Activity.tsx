@@ -47,7 +47,7 @@ export default function Activity() {
           <option value="expense">Expenses</option>
           <option value="income">Income</option>
           <option value="transfer">Own-account transfers</option>
-          <option value="review">Needs review</option>
+          <option value="review">To check</option>
         </select>
         {filterActive && <button className="button ghost small" onClick={() => { setActivityFilter({}); setQuery(""); }}><Icon name="close" size={14} />Clear</button>}
         <button className="button primary small" onClick={download}><Icon name="download" size={15} />Excel</button>

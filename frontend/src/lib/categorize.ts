@@ -14,6 +14,9 @@ const RULES: [RegExp, string][] = [
   [/restaurant|cafe|café|mensa|lieferando|uber eats|wolt|mcdonald|burger|pizza|bäckerei|baeckerei|starbucks|dining|cafetería|cafeteria|glovo|deliveroo|just eat|telepizza|boulangerie|brasserie|bistro|\bmcdo\b|マクドナルド|スターバックス|すき家|吉野家|松屋|ガスト|サイゼリヤ|王将|ドトール|タリーズ|コメダ|ケンタッキー|モスバーガー|食堂|レストラン|居酒屋|カフェ|出前館|ウーバーイーツ/, "Dining"],
   [/netflix|spotify|disney|prime video|youtube|steam|playstation|kino|cinema|theater|entertainment|\bcine\b|cinéma|映画|シネマ|カラオケ|任天堂|nintendo|ゲーム/, "Entertainment"],
   [/amazon|zalando|ikea|media markt|mediamarkt|saturn|h&m|primark|decathlon|otto|ebay|shopping|el corte ingl|\bzara\b|\bmango\b|\bfnac\b|leroy merlin|darty|cdiscount|aliexpress|shein|vinted|wallapop|アマゾン|楽天|ユニクロ|uniqlo|ニトリ|無印|ヨドバシ|ビックカメラ|ダイソー|メルカリ|zozo/, "Shopping"],
+  // Last: plain bank transfers to people (rent and bills are caught by the rules above). They have no
+  // merchant to recognise, so they are filed as Other instead of a weak guess.
+  [/überweisung|ueberweisung|dauerauftrag|umbuchung|echtzeit-?überweisung|transferencia|traspaso|bizum|virement|prélèvement|prelevement|bank transfer|transfer to|faster payment|standing order|振込|振替|フリコミ|フリカエ/, "Other"],
 ];
 
 export function ruleCategory(description: string, amount: number): string {

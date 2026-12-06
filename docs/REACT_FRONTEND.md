@@ -30,13 +30,13 @@ frontend/src/
   styles/                  tokens, layout, components, charts, pages
 ```
 
-## Pages (dock)
+## Pages (tab bar: Home, Activity, Insights, Save, More; Budgets, Ask and More settings open from More)
 
 | Page | Purpose |
 | --- | --- |
-| **Home** | KPI widgets, cash-flow timeline, insights, spending mix, subscriptions, month in review, recent activity. |
+| **Home** | Summary card (spent, income, left over, safe to spend), quick actions (Add statement, Save, Budgets, Excel), up to two things that need a look, top categories, latest transactions. Shows the latest month by default. |
 | **Activity** | Searchable ledger, grouped by day, with category, type, and review filters. Exports the current filter to Excel. |
-| **Analyze** | One copy of each chart: flow network, cash flow with daily drill-down, categories (donut/bars), months, and own-account transfers. Selecting part of a chart filters the list below it. |
+| **Insights** (`analyze`) | Tapping any chart part opens its transactions. Also holds things to check, subscriptions and the month comparison. One copy of each chart: flow network, cash flow with daily drill-down, categories (donut/bars), months, and own-account transfers. Selecting part of a chart filters the list below it. |
 | **Plan** | Budget (limits, progress, rollover, suggestions), Goals, What-if simulator, Forecast. |
 | **Save** | Savings planner: yearly goal, fixed and flexible costs, optimizer, dreams. See [Savings planner](SAVINGS_PLANNER.md). |
 | **Ask** | Offline question answering with the on-device model. |

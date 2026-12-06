@@ -85,9 +85,20 @@ describe("classifier", () => {
     expect(suggest(row("2026-02-01", "Fresh Grocer Market", -30), model, memory)).toMatchObject({ category: "Shopping", source: "memory" });
   });
 
-  it("flags uncertain rows for review", () => {
+  it("leaves unknown merchants uncategorized without flagging them", () => {
     const [result] = categorizeRows([row("2026-02-01", "Zzyzx Unknown", -30)], train([]), {});
     expect(result.category).toBe("Uncategorized");
+    expect(result.needsReview).toBeFalsy();
+  });
+
+  it("files plain transfers to people as Other, but keeps rent as Housing", () => {
+    expect(suggest(row("2026-02-01", "Überweisung Max Muster", -600), train([]), {}).category).toBe("Other");
+    expect(suggest(row("2026-02-01", "Dauerauftrag Miete Wohnung", -750), train([]), {}).category).toBe("Housing");
+    expect(suggest(row("2026-02-01", "Virement Jean Dupont", -50), train([]), {}).category).toBe("Other");
+  });
+
+  it("keeps reader flags (balance mismatch) when categorizing", () => {
+    const [result] = categorizeRows([{ ...row("2026-02-01", "REWE Markt", -30), needsReview: true }], train([]), {});
     expect(result.needsReview).toBe(true);
   });
 });

@@ -16,15 +16,13 @@ Data stays on that device. Download a backup on the **Data** page now and then. 
 
 ## Pages
 
-| Page | What it does |
+| Tab | What it does |
 | --- | --- |
-| Home | Income, expenses, net flow, safe-to-spend, cash-flow timeline, insights |
-| Activity | Searchable, editable transaction list |
-| Analyze | Flow network, categories, months, transfers between own accounts |
-| Plan | Budgets, goals, what-if simulator, forecast |
+| Home | What you spent this month, income, left over, safe to spend; quick buttons; top categories; latest transactions |
+| Activity | Searchable, editable transaction list ("To check" filter for rows that need a look) |
+| Insights | Charts (categories, cash flow, months, money flow, transfers): tap anything to see its transactions; unusual payments; subscriptions |
 | **Save** | Yearly savings goal: fixed costs stay, flexible costs are optimized; dreams with the monthly amount they need ([docs/SAVINGS_PLANNER.md](docs/SAVINGS_PLANNER.md)) |
-| Ask | Questions in plain English, answered on the device |
-| Data | PDF import, Excel export, backup/restore, currency, model file |
+| More | Add statements, Excel export, backup and restore, currency, appearance, Budgets, Ask, more settings |
 
 ## Folder structure
 

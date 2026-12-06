@@ -57,7 +57,7 @@ export function predict(model: NBModel, description: string, amount: number): [s
   return model.classes.length < 2 || model.documents < 4 ? [] : predictNB(model, features(description, amount));
 }
 
-/** Merchant memory → learned model (if confident) → keyword rules → best guess. */
+/** Merchant memory → learned model (if confident) → keyword rules → Uncategorized (no weak guesses). */
 export function suggest(row: Transaction, model: NBModel, memory: MerchantMemory): Suggestion {
   if (row.amount > 0) return { category: "Income", source: "rule", confidence: 1 };
   const remembered = memory[merchantKey(row.description)];
@@ -66,7 +66,8 @@ export function suggest(row: Transaction, model: NBModel, memory: MerchantMemory
   if (best && best[1] >= REVIEW_THRESHOLD) return { category: best[0], source: "learned", confidence: best[1] };
   const rule = ruleCategory(row.description, row.amount);
   if (rule !== "Uncategorized") return { category: rule, source: "rule", confidence: 0.7 };
-  return best ? { category: best[0], source: "learned", confidence: best[1] } : { category: "Uncategorized", source: "rule", confidence: 0 };
+  // A guess below the threshold (e.g. 32%) is wrong too often to show as the category.
+  return { category: "Uncategorized", source: "rule", confidence: best ? best[1] : 0 };
 }
 
 export function categorizeRows<T extends Transaction>(rows: T[], model: NBModel, memory: MerchantMemory): T[] {
@@ -77,7 +78,9 @@ export function categorizeRows<T extends Transaction>(rows: T[], model: NBModel,
       category: result.category,
       categorySource: result.source,
       confidence: Number(result.confidence.toFixed(2)),
-      needsReview: Boolean(row.needsReview) || result.confidence < REVIEW_THRESHOLD,
+      // Only real problems found by the statement reader are flagged (balance check failed, +/− sign
+      // guessed, possible duplicate). A missing category is not an error and is not flagged.
+      ...(row.needsReview ? { needsReview: true } : { needsReview: undefined }),
     };
   });
 }

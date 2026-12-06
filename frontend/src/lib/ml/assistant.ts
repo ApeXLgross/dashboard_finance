@@ -448,7 +448,7 @@ export function ask(question: string, context: AskContext, model: NBModel): Answ
   if (!context.rows.length) {
     return {
       intent: "help", confidence: 1, entities: { categories: [], months: [] },
-      text: "Import a statement (or load demo data on the Data tab) and I can answer questions about it.",
+      text: "Import a statement (or try the demo data) and I can answer questions about it.",
     };
   }
   const { intent, confidence, entities } = classify(question, context.rows, model);

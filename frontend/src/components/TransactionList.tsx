@@ -25,7 +25,7 @@ export default function TransactionList({ rows, grouped = false, limit, empty = 
           <small>
             {!grouped && <>{dayLabel(row.date)} · </>}
             {kind === "transfer" ? "Own-account transfer" : row.category || "Uncategorized"}
-            {row.needsReview && <em className="chip warn">Review</em>}
+            {row.needsReview && <em className="chip warn">Check</em>}
             {row.demo && <em className="chip">Demo</em>}
           </small>
         </span>

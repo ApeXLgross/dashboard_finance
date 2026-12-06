@@ -10,7 +10,9 @@ Each transaction gets a category from the first step that applies:
 2. **Naive Bayes model.** A multinomial Naive Bayes model learns from your categorized transactions. It uses description words, word pairs, the amount size (scaled by currency, so ¥ and € buckets match), and the sign. Japanese descriptions have no spaces, so they also contribute character bigrams (after NFKC normalization, which turns half-width katakana into full-width). Your own corrections count three times. A suggestion is used when the model is at least 60% sure.
 3. **Keyword rules** (`lib/categorize.ts`). The single shared rule set, with German, English, French, Spanish and Japanese keywords (including the katakana used in bank passbooks, such as ヤチン for rent and デンキ for electricity).
 
-Rows with low confidence, or that failed the statement balance check, are marked **Review** in the import table and in the Activity filter.
+If no step is sure enough (the model needs at least 60%), the row stays **Uncategorized** instead of getting a weak guess. Plain bank transfers to people (Überweisung, virement, transferencia, 振込 …) are filed as **Other**.
+
+Only problems found by the statement reader mark a row **Check**: a failed balance check, a guessed +/− sign, or a possible duplicate. A missing category does not. After a rules update, categories the app chose itself are re-sorted once (`CATEGORY_RULES_VERSION` in `storage.ts`); the user's own choices are never changed.
 
 ## Offline assistant (`lib/ml/assistant.ts`)
 

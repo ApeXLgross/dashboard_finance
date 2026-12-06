@@ -11,7 +11,13 @@ export const KEYS = {
   legacyBudget: "ledgerly-budget-plan-v1",
   importedModel: "ledgerly-imported-model-v1",
   theme: "ledgerly-theme",
+  categoryRules: "ledgerly-category-rules-version",
 };
+
+/** Bump when the automatic category rules change, so saved rows are re-sorted once. */
+export const CATEGORY_RULES_VERSION = "2";
+export const categoryRulesOutdated = () => read<string>(KEYS.categoryRules, "") !== CATEGORY_RULES_VERSION;
+export const markCategoryRulesCurrent = () => write(KEYS.categoryRules, CATEGORY_RULES_VERSION);
 
 function read<T>(key: string, fallback: T): T {
   try {

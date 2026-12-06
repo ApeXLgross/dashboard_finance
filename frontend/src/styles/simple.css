@@ -1,0 +1,188 @@
+/*
+ * Ledgerly "simple" look (loaded last): flat cards on a calm grey background, like a banking app
+ * or the iPhone Settings app. One accent colour, no glass, no moving wallpaper, labelled tab bar.
+ */
+:root {
+  --bg: #f2f2f7;
+  --card: #ffffff;
+  --field: #f2f2f7;
+  --hover: rgba(79, 70, 229, 0.06);
+  --line: rgba(60, 60, 67, 0.12);
+  --line-strong: rgba(60, 60, 67, 0.22);
+  --ink: #111827;
+  --ink-2: #374151;
+  --muted: #6b7280;
+  --accent: #4f46e5;
+  --accent-soft: rgba(79, 70, 229, 0.1);
+  --glass: var(--card);
+  --glass-strong: var(--card);
+  --glass-border: transparent;
+  --glass-highlight: transparent;
+  --shadow: 0 1px 2px rgba(17, 24, 39, 0.04), 0 2px 10px rgba(17, 24, 39, 0.04);
+  --shadow-lift: 0 8px 30px rgba(17, 24, 39, 0.12);
+  --radius-xl: 20px;
+  --radius-lg: 16px;
+  --tabbar-h: 64px;
+}
+:root[data-theme="dark"] {
+  --bg: #000000;
+  --card: #1c1c1e;
+  --field: #2c2c2e;
+  --hover: rgba(129, 140, 248, 0.1);
+  --line: rgba(84, 84, 88, 0.45);
+  --line-strong: rgba(84, 84, 88, 0.7);
+  --ink: #f5f5f7;
+  --ink-2: #d1d5db;
+  --muted: #98989f;
+  --accent: #818cf8;
+  --accent-soft: rgba(129, 140, 248, 0.16);
+  --shadow: none;
+  --shadow-lift: 0 8px 30px rgba(0, 0, 0, 0.5);
+}
+
+body { background: var(--bg); font-size: 16px; }
+.wallpaper { display: none; }
+.glass { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; border: 0; box-shadow: var(--shadow); }
+.panel { border-radius: var(--radius-xl); padding: 18px; }
+.panel-head { margin-bottom: 12px; }
+.panel-head h2 { font-size: 1.05rem; font-weight: 700; }
+.eyebrow { display: none; }
+.app-icon { box-shadow: none; }
+.app-icon::after { display: none; }
+.app-icon .icon { filter: none; }
+.button.primary { background: var(--accent); box-shadow: none; }
+.button.primary:hover:not(:disabled) { box-shadow: none; filter: brightness(1.06); }
+.button.big { padding: 14px 22px; font-size: 1rem; border-radius: 14px; }
+.segmented button.active { background: var(--card); }
+.toast { background: var(--card); border: 0; box-shadow: var(--shadow-lift); bottom: calc(var(--tabbar-h) + 18px + env(safe-area-inset-bottom)); }
+.link-button { border: 0; background: none; padding: 4px 2px; color: var(--accent); font-weight: 650; font-size: 0.9rem; }
+.insight { background: var(--field); border: 0; align-items: center; }
+.insight > .icon:last-child { margin-left: auto; flex: none; color: var(--muted); }
+.insight > span:nth-child(2) { flex: 1; min-width: 0; }
+
+/* Shell: slim header, page title, room for the tab bar */
+.app { max-width: 1100px; padding: 0 clamp(14px, 3vw, 32px) calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom)); }
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  margin: 0 calc(-1 * clamp(14px, 3vw, 32px));
+  padding: calc(10px + env(safe-area-inset-top)) clamp(14px, 3vw, 32px) 10px;
+  border-radius: 0; border: 0; box-shadow: none;
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+}
+.brand { font-size: 1.15rem; }
+.back-button { display: inline-flex; align-items: center; gap: 2px; border: 0; background: none; padding: 6px 4px; color: var(--accent); font-size: 1rem; font-weight: 600; }
+.topbar select { background-color: var(--card); border-color: var(--line); min-width: 0; font-size: 0.9rem; }
+.page { padding-top: 6px; animation: page-in 0.25s var(--ease) both; }
+@keyframes page-in { from { opacity: 0; } to { opacity: 1; } }
+.page > * + * { margin-top: 16px; }
+.page-title { display: block; margin-bottom: 14px; }
+.page-title h1 { font-size: 2.1rem; font-weight: 800; letter-spacing: -0.03em; }
+.page-title p { margin-top: 4px; font-size: 0.92rem; }
+.footer { display: none; }
+
+/* Tab bar (iPhone style) */
+.dock { display: none; }
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+  display: flex; justify-content: center;
+  padding: 6px max(8px, env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-right));
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+  border-top: 0.5px solid var(--line-strong);
+}
+.tabbar button {
+  flex: 1; max-width: 140px; display: grid; justify-items: center; gap: 3px;
+  padding: 4px 0; border: 0; background: none; color: var(--muted);
+  font-size: 0.7rem; font-weight: 600; -webkit-tap-highlight-color: transparent;
+}
+.tabbar button.active { color: var(--accent); }
+.tab-icon { position: relative; display: grid; place-items: center; height: 26px; }
+.tab-badge {
+  position: absolute; top: -4px; left: 15px; min-width: 18px; height: 18px; padding: 0 5px;
+  display: grid; place-items: center; border-radius: 9px; background: #ff3b30; color: #fff; font-size: 0.66rem; font-weight: 700;
+}
+
+/* Home */
+.home { display: grid; gap: 16px; }
+.home > * + * { margin-top: 0; }
+.hero-card {
+  display: grid; gap: 4px; padding: 22px 22px 18px; border-radius: 24px; color: #fff;
+  background: linear-gradient(145deg, #5b54f0, #3b32c8);
+}
+:root[data-theme="dark"] .hero-card { background: linear-gradient(145deg, #3f3ab8, #2a2490); }
+.hero-label { font-size: 0.9rem; opacity: 0.85; font-weight: 600; }
+.hero-amount { justify-self: start; border: 0; background: none; padding: 0; color: inherit; font-size: clamp(2.3rem, 7vw, 3.2rem); font-weight: 800; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.hero-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.hero-row button { display: grid; gap: 2px; padding: 10px 12px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, 0.14); color: inherit; text-align: left; min-width: 0; }
+.hero-row span { font-size: 0.75rem; opacity: 0.85; }
+.hero-row b { font-size: 1.02rem; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero-row small { font-size: 0.72rem; opacity: 0.8; margin-left: 2px; }
+.quick-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.quick-actions button { display: grid; justify-items: center; gap: 6px; padding: 4px 0; border: 0; background: none; color: var(--ink-2); font-size: 0.78rem; font-weight: 600; }
+.quick-actions button span { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: var(--card); color: var(--accent); box-shadow: var(--shadow); }
+.quick-actions button:active span { transform: scale(0.94); }
+.home-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.welcome { max-width: 560px; margin: 24px auto 0; padding: 36px 24px; border-radius: 24px; }
+.welcome-actions { display: grid; gap: 10px; justify-items: center; margin-top: 8px; }
+
+/* More: grouped list like the iPhone Settings app */
+.more { display: grid; gap: 22px; max-width: 720px; }
+.more > * + * { margin-top: 0; }
+.list-group h3 { margin: 0 0 6px 16px; font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.list-card { border-radius: 16px; background: var(--card); box-shadow: var(--shadow); overflow: hidden; }
+.list-row {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 10px 16px;
+  border: 0; background: none; text-align: left; color: var(--ink); cursor: pointer;
+}
+.list-row.static { cursor: default; flex-wrap: wrap; }
+.list-row + .list-row { border-top: 0.5px solid var(--line); }
+.list-row > span:not(.app-icon) { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.list-row b { font-size: 0.98rem; font-weight: 600; }
+.list-row small { font-size: 0.8rem; color: var(--muted); }
+.list-row > .icon { color: var(--muted); flex: none; }
+.list-row:hover:not(.static):not(:disabled) { background: var(--hover); }
+.list-row select { margin-left: auto; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); font-size: 0.9rem; max-width: 190px; }
+.list-row .segmented { margin-left: auto; }
+.privacy-note { display: flex; gap: 6px; align-items: flex-start; margin: 0 16px; color: var(--muted); font-size: 0.82rem; line-height: 1.45; }
+
+/* Add statements sheet */
+.import-sheet { display: grid; gap: 14px; }
+.import-message { margin: 0; color: var(--muted); font-size: 0.9rem; line-height: 1.45; }
+.import-sheet .dropzone { padding: 40px 20px; }
+.import-sheet .dropzone strong { font-size: 1.05rem; }
+.spinner { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--accent-soft); border-top-color: var(--accent); animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.notice.warn { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.notice.warn span { flex: 1; min-width: 200px; }
+
+/* Charts: nothing moves, so everything is easy to tap */
+.node.floating { animation: none; }
+.series-line.partial { stroke-dasharray: 6 6; opacity: 0.7; }
+.analyze-switch { display: flex; justify-content: center; }
+
+/* Sheets: bottom sheet on phones */
+.sheet { background: var(--card); }
+@media (max-width: 620px) {
+  .sheet-backdrop { place-items: end stretch; padding: 0; }
+  .sheet, .sheet.wide { width: 100%; max-height: 92vh; border-radius: 22px 22px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+}
+
+@media (max-width: 760px) {
+  .home-grid { grid-template-columns: minmax(0, 1fr); }
+  .hero-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hero-row button:nth-child(3) { grid-column: 1 / -1; }
+  .page-title h1 { font-size: 1.8rem; }
+  .list-row.static .segmented, .list-row.static select { margin-left: 44px; }
+}
+@media (pointer: coarse) {
+  .tabbar button { font-size: 0.72rem; }
+}
+
+/* Phones: keep "See all" next to the title */
+@media (max-width: 620px) {
+  .panel-head { flex-direction: row; align-items: center; }
+  .panel-head > div { min-width: 0; }
+  .panel-actions { flex: none; }
+  .home-grid .panel-head, .home .panel-head { margin-bottom: 8px; }
+}

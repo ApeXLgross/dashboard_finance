@@ -93,6 +93,14 @@ Users can upload an October statement in November and a January statement later;
 
 **Decision:** Publish the built app to a `gh-pages` branch instead of using the "GitHub Actions" Pages source. Pushing that branch turns GitHub Pages on without a settings change, which removed a setup step that kept failing. The workflow force-pushes the build there on every change, because the branch is generated output.
 
+## Simple app structure and automatic import (2026-12-06)
+
+**Decision:** Five labelled tabs (Home, Activity, Insights, Save, More) instead of seven unlabelled dock icons, and imports that save immediately.
+
+- **Why:** User feedback was that the app felt cluttered. After an import "nothing happened" because the rows waited in a long review table with the Save button at the very end.
+- **Trade-off:** Rows are no longer reviewed before saving. Rows with real problems (balance mismatch, guessed sign, possible duplicate) are marked "Check" in Activity, where they can be edited or confirmed with "Looks right". Importing the same PDF again adds nothing.
+- **Categories:** A model guess below 60% is not shown as the category, because a wrong category is worse than "Uncategorized". Plain bank transfers become "Other". A missing category is not a reason to flag a row.
+
 ## Ledger currency (2026-12-06)
 
 **Decision:** One currency per ledger, set by the first imported statement; amounts are never converted. Thresholds that were written for euros (anomaly minimums, rounding steps, graph cut-offs) are multiplied by a currency scale (100 for JPY).
