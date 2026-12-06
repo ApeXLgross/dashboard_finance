@@ -1,6 +1,6 @@
-# Builds the Ledgerly web app and publishes it on GitHub Pages.
-# The published site contains only the app — no statements, ledgers or exports (those never leave the device).
-# One-time setup: repository Settings → Pages → Source: "GitHub Actions".
+# Builds the Ledgerly web app and publishes it on GitHub Pages via the gh-pages branch.
+# The published site contains only the built app — no statements, ledgers or exports (those never leave the device).
+# GitHub Pages serves the gh-pages branch (Settings → Pages → Source: Deploy from a branch → gh-pages / root).
 name: Deploy app to GitHub Pages
 
 on:
@@ -10,16 +10,14 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 concurrency:
   group: pages
   cancel-in-progress: true
 
 jobs:
-  build:
+  deploy:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -34,16 +32,15 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: frontend/dist
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Publish build to the gh-pages branch
+        working-directory: frontend/dist
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          touch .nojekyll
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Publish Ledgerly app (built from ${GITHUB_SHA::7})"
+          git push -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages

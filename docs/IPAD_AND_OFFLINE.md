@@ -21,13 +21,12 @@ After the first visit the whole app is stored on the device (about 4.6 MB, inclu
 
 The build in `frontend/dist/` is a set of static files with relative paths, so it works from any web host and any sub-folder. It needs **HTTPS** for offline mode and Home Screen installation (localhost is the only exception).
 
-**Option A — GitHub Pages (automatic).** The workflow `.github/workflows/deploy-pages.yml` tests, builds and publishes the app on every push to `main` that changes `frontend/`.
+**Option A — GitHub Pages (automatic, in use).** Live at **https://apexlgross.github.io/dashboard_finance/**.
 
-1. On GitHub: repository **Settings → Pages → Source: GitHub Actions** (one time).
-2. Push to `main`, or run the workflow by hand under **Actions**.
-3. Send your friend the address shown in the workflow run, for example `https://<user>.github.io/dashboard_finance/`.
-
-Only the app is published. PDFs, Excel files and runtime data are excluded by `.gitignore` and never leave anyone's device. Note: on a free GitHub plan the repository must be public for Pages; the code is then visible, but no financial data is in it.
+- The workflow `.github/workflows/deploy-pages.yml` tests and builds the app on every push to `main` that changes `frontend/`, then force-pushes only the built files to the `gh-pages` branch. GitHub Pages serves that branch (Settings → Pages → Source: *Deploy from a branch → gh-pages*).
+- The `gh-pages` branch is generated output. Don't edit it by hand.
+- On a free GitHub plan the repository must be public for Pages. The code is then visible, but no financial data is in it: PDFs, Excel files and runtime data are excluded by `.gitignore`.
+- Why a branch and not the "GitHub Actions" Pages source: GitHub turns Pages on by itself when a `gh-pages` branch is pushed, so no settings change is needed. The first publish (2026-12-06) was done this way after the Actions-source deploy kept failing with "Ensure GitHub Pages has been enabled".
 
 **Option B — any static host (drag and drop).** Run `npm run build` in `frontend/` and upload the contents of `frontend/dist/` to a static host such as Netlify Drop, Cloudflare Pages or your own web server.
 

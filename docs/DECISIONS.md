@@ -89,6 +89,10 @@ Users can upload an October statement in November and a January statement later;
 - A repeated identical line is dropped only when balances prove it is a repeat; otherwise it is kept and marked for review. The old Python importer dropped one genuine repeated payment in a real statement.
 - The UI stays in English (project rule). Japanese, Spanish and French appear only as data.
 
+## Publishing via the gh-pages branch (2026-12-06)
+
+**Decision:** Publish the built app to a `gh-pages` branch instead of using the "GitHub Actions" Pages source. Pushing that branch turns GitHub Pages on without a settings change, which removed a setup step that kept failing. The workflow force-pushes the build there on every change, because the branch is generated output.
+
 ## Ledger currency (2026-12-06)
 
 **Decision:** One currency per ledger, set by the first imported statement; amounts are never converted. Thresholds that were written for euros (anomaly minimums, rounding steps, graph cut-offs) are multiplied by a currency scale (100 for JPY).

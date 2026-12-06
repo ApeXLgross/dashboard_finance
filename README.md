@@ -56,7 +56,7 @@ The optional Python server also serves the build: `python backend/app/server.py`
 
 ## Publish (share with a friend)
 
-- **GitHub Pages:** enable *Settings → Pages → Source: GitHub Actions* once. After that, every push to `main` tests, builds and publishes the app (`.github/workflows/deploy-pages.yml`).
+- **GitHub Pages (live):** https://apexlgross.github.io/dashboard_finance/. Every push to `main` that changes `frontend/` tests, builds and publishes the app to the `gh-pages` branch (`.github/workflows/deploy-pages.yml`).
 - **Any static host:** upload the contents of `frontend/dist/` (for example with Netlify Drop).
 
 HTTPS is required for offline mode and Home Screen installation. Each person who opens the link gets their own empty app; no data is shared.

@@ -25,7 +25,7 @@
 
 ## Next
 
-1. Enable GitHub Pages (Settings → Pages → Source: GitHub Actions), push, and open the link on a real iPad in Safari: add it to the Home Screen and try an import in airplane mode.
+1. Published at https://apexlgross.github.io/dashboard_finance/ (verified on 2026-12-06 with the iPad emulation test, including an offline import). Still to do: open it on a real iPad in Safari, add it to the Home Screen and try an import in airplane mode.
 2. Test real (anonymized) Japanese, French and Spanish statements and tune the parser where layouts differ from the fictional samples.
 3. Support US-style month-first dates (`10/31/2026`, `Oct 31, 2026`).
 4. Optional: a Japanese user interface (the UI is English by project rule).
@@ -37,6 +37,8 @@
 - ~~Should the app run only locally, or be hosted later?~~ Decided: a static, installable web app that keeps all data on the device (see DECISIONS.md).
 
 ## Change history
+
+- 2026-12-06 — `.github/workflows/deploy-pages.yml`, `README.md`, `docs/`: Published the app on GitHub Pages via the `gh-pages` branch; the workflow now updates that branch on every push.
 
 - 2026-12-06 — `frontend/`, `.github/workflows/deploy-pages.yml`, `.gitignore`, `README.md`, `docs/`: Ledgerly 4. Added in-browser multilingual PDF import (DE/EN/FR/ES/JA), a ledger currency, client-side Excel export, the Save page (savings optimizer and dreams), an offline PWA for iPad/iPhone, an error recovery screen, storage warnings, and GitHub Pages deployment.
 
