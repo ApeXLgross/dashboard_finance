@@ -10,7 +10,7 @@ import ConnectionGraph from "../components/charts/ConnectionGraph";
 import MonthBars from "../components/charts/MonthBars";
 import Timeline from "../components/charts/Timeline";
 import { Panel, Segmented, Stat } from "../components/ui";
-import { InsightsPanel, MonthReviewPanel, SubscriptionsPanel } from "../components/Summaries";
+import { InsightsPanel, MonthReviewPanel, SubscriptionsPanel, RegularPaymentsPanel } from "../components/Summaries";
 
 type View = "flow" | "cashflow" | "categories" | "months" | "transfers";
 
@@ -85,6 +85,8 @@ export default function Analyze() {
           <TransactionList rows={transferRows} grouped limit={200} />
         </Panel>
       )}
+
+      <RegularPaymentsPanel />
 
       <InsightsPanel />
 

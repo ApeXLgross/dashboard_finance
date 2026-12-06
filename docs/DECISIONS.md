@@ -93,6 +93,13 @@ Users can upload an October statement in November and a January statement later;
 
 **Decision:** Publish the built app to a `gh-pages` branch instead of using the "GitHub Actions" Pages source. Pushing that branch turns GitHub Pages on without a settings change, which removed a setup step that kept failing. The workflow force-pushes the build there on every change, because the branch is generated output.
 
+## Regular payees get their own line (2026-12-06)
+
+**Decision:** An outgoing payee (grouped by `merchantKey`) paid in at least 3 different months, on average at most twice per month, is a *regular payee*. It is shown under its own cleaned-up name instead of only inside its category. This is a view: the stored `category` is not changed.
+
+- **Why:** The user wants to see exactly what recurring money goes to, e.g. a monthly transfer to a person or a phone contract, instead of "Other" or "Bills".
+- **Trade-off:** Looser than the subscription detector (no fixed interval or stable amount needed). The "at most twice a month" rule keeps supermarkets and cafés in their categories, so the breakdown does not split into dozens of shop names. The lines still add up to the period's expenses.
+
 ## Simple app structure and automatic import (2026-12-06)
 
 **Decision:** Five labelled tabs (Home, Activity, Insights, Save, More) instead of seven unlabelled dock icons, and imports that save immediately.

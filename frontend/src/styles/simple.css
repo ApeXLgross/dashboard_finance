@@ -186,3 +186,43 @@ body { background: var(--bg); font-size: 16px; }
   .panel-actions { flex: none; }
   .home-grid .panel-head, .home .panel-head { margin-bottom: 8px; }
 }
+
+/* Home: remaining, income and expenses */
+.hero-caption { font-size: 0.85rem; opacity: 0.85; margin-top: 6px; }
+.hero-label { font-size: 1rem; opacity: 1; font-weight: 700; }
+.hero-bar { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.22); overflow: hidden; margin-top: 8px; }
+.hero-bar i { display: block; height: 100%; border-radius: 4px; background: #fff; }
+.hero-bar i.tight { background: #ffd166; }
+.hero-bar i.over { background: #ff8a8a; }
+.hero-note { font-size: 0.82rem; opacity: 0.9; }
+.hero-row span { display: inline-flex; align-items: center; gap: 4px; }
+.month-table { display: grid; gap: 2px; }
+.month-table-head, .month-table > button { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); gap: 8px; align-items: center; }
+.month-table-head { padding: 0 10px 6px; font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.month-table-head span:not(:first-child), .month-table > button > :not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.month-table > button { padding: 11px 10px; border: 0; border-radius: 12px; background: none; color: var(--ink); text-align: left; font-size: 0.92rem; }
+.month-table > button + button { border-top: 0.5px solid var(--line); border-radius: 0; }
+.month-table > button:hover, .month-table > button.active { background: var(--accent-soft); border-radius: 12px; }
+.month-table > button.total { font-weight: 700; border-top: 1px solid var(--line-strong); }
+@media (max-width: 520px) {
+  .month-table-head, .month-table > button { grid-template-columns: minmax(0, 1fr) repeat(3, minmax(0, 1fr)); font-size: 0.8rem; gap: 6px; }
+  .month-table > button { padding: 10px 6px; }
+}
+.month-table > button small { font-size: 0.72rem; color: var(--muted); font-weight: 500; }
+.month-table > button > span:first-child { white-space: nowrap; }
+
+/* Regular payees */
+.regular-tag { margin-left: 7px; padding: 1px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 0.66rem; font-style: normal; font-weight: 600; white-space: nowrap; vertical-align: 1px; }
+.payee-bars .bar-label b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini-list strong small { font-size: 0.7rem; font-weight: 500; color: var(--muted); margin-left: 2px; }
+.home-grid .panel-head .segmented { font-size: 0.78rem; }
+@media (max-width: 620px) { .home-grid .panel-head { flex-wrap: wrap; } }
+.payee-bars .bar-body { flex: 1; min-width: 0; }
+.payee-bars .bar-label { gap: 8px; }
+.payee-bars .bar-label b { display: flex; align-items: center; flex: 1 1 auto; min-width: 0; overflow: visible; }
+.payee-bars .bar-label strong { flex: none; }
+.payee-bars .payee-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.payee-bars .regular-tag { flex: none; }
+.payee-bars > button > small { flex: none; }
+.mini-list strong { white-space: nowrap; }
+.payee-bars .bar-body { grid-template-columns: minmax(0, 1fr); }

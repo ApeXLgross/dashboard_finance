@@ -18,9 +18,9 @@ Data stays on that device. Download a backup on the **Data** page now and then. 
 
 | Tab | What it does |
 | --- | --- |
-| Home | What you spent this month, income, left over, safe to spend; quick buttons; top categories; latest transactions |
+| Home | Remaining (income − expenses), income and expenses; month-by-month table; where the money went, with regular payees (3+ months) under their own name; latest transactions |
 | Activity | Searchable, editable transaction list ("To check" filter for rows that need a look) |
-| Insights | Charts (categories, cash flow, months, money flow, transfers): tap anything to see its transactions; unusual payments; subscriptions |
+| Insights | Charts (categories, cash flow, months, money flow, transfers): tap anything to see its transactions; regular payments; unusual payments; subscriptions |
 | **Save** | Yearly savings goal: fixed costs stay, flexible costs are optimized; dreams with the monthly amount they need ([docs/SAVINGS_PLANNER.md](docs/SAVINGS_PLANNER.md)) |
 | More | Add statements, Excel export, backup and restore, currency, appearance, Budgets, Ask, more settings |
 

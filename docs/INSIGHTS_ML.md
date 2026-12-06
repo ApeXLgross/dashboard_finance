@@ -12,6 +12,8 @@ Each transaction gets a category from the first step that applies:
 
 If no step is sure enough (the model needs at least 60%), the row stays **Uncategorized** instead of getting a weak guess. Plain bank transfers to people (Überweisung, virement, transferencia, 振込 …) are filed as **Other**.
 
+**Regular payees** (`lib/payees.ts`): an outgoing payee seen in 3 or more different months, about once or twice a month, is listed under its own name in Home → Where it went (By payee) and in Insights → Regular payments.
+
 Only problems found by the statement reader mark a row **Check**: a failed balance check, a guessed +/− sign, or a possible duplicate. A missing category does not. After a rules update, categories the app chose itself are re-sorted once (`CATEGORY_RULES_VERSION` in `storage.ts`); the user's own choices are never changed.
 
 ## Offline assistant (`lib/ml/assistant.ts`)

@@ -29,6 +29,8 @@
   - With the real German statement: 183 rows added; "Check" flags went from 67 to 1; uncategorized rows went from 66 to 2 (bank transfers are now "Other"). Re-importing adds 0 rows.
   - Insights charts open the matching transactions on tap. The cash flow chart works by touch and marks the unfinished month.
 
+- **Remaining and regular payees (2026-12-06, after user feedback):** Home leads with Remaining, Income and Expenses and a month-by-month table. Payees paid in 3+ different months (e.g. a monthly transfer to a person, a phone contract) get their own line under their own name in "Where it went" and in "Regular payments" on Insights. Tested with the real statement (3 regular payee lines in the latest month) and with demo data on iPad and iPhone.
+
 ## Next
 
 1. Published at https://apexlgross.github.io/dashboard_finance/ (verified on 2026-12-06 with the iPad emulation test, including an offline import). Still to do: open it on a real iPad in Safari, add it to the Home Screen and try an import in airplane mode.

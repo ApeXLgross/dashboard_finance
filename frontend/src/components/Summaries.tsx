@@ -3,6 +3,7 @@ import { monthsIn, sum } from "../lib/aggregate";
 import { dayLabel, money, monthName } from "../lib/format";
 import { monthlyEquivalent } from "../lib/insights";
 import { monthInReview } from "../lib/plan";
+import { MIN_MONTHS, regularPayees } from "../lib/payees";
 import { useApp } from "../state";
 import { CategoryIcon } from "./AppIcon";
 import Icon from "./Icon";
@@ -47,6 +48,27 @@ export function SubscriptionsPanel({ limit = 8 }: { limit?: number }) {
           ))}
         </div>
       ) : <Empty icon="repeat">Recurring payments appear after two statements.</Empty>}
+    </Panel>
+  );
+}
+
+/** Every payee paid in at least three different months, under its own name. */
+export function RegularPaymentsPanel({ limit = 12 }: { limit?: number }) {
+  const { rows, showRows } = useApp();
+  const payees = useMemo(() => regularPayees(rows), [rows]);
+  return (
+    <Panel title="Regular payments" subtitle={payees.length ? `Paid in ${MIN_MONTHS} or more months · about ${money.format(sum(payees.map((payee) => payee.perMonth)))} per month together` : `Payees paid in ${MIN_MONTHS} or more months`}>
+      {payees.length ? (
+        <div className="mini-list">
+          {payees.slice(0, limit).map((payee) => (
+            <button key={payee.key} onClick={() => showRows(payee.name, payee.rows)}>
+              <CategoryIcon category={payee.category} size={32} />
+              <span><b>{payee.name}</b><small>{payee.transfer ? "Transfer" : payee.category} · {payee.months.length} months · last {dayLabel(payee.lastDate)}</small></span>
+              <strong>{money.format(payee.perMonth)}<small>/month</small></strong>
+            </button>
+          ))}
+        </div>
+      ) : <Empty icon="repeat">Appears once a payee shows up in {MIN_MONTHS} different months.</Empty>}
     </Panel>
   );
 }
