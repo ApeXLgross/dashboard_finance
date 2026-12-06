@@ -21,3 +21,6 @@ frontend/dist/
 coverage/
 __pycache__/
 .venv/
+
+# pdf.js runtime files, copied from node_modules at build time
+frontend/public/pdfjs/

@@ -1,7 +1,7 @@
 # Project Status
 
-**Last updated:** 2026-11-15
-**Phase:** React analytics application complete
+**Last updated:** 2026-12-06
+**Phase:** Ledgerly 4 — offline app for iPad/iPhone, multilingual PDF import, savings planner
 
 ## Completed
 
@@ -15,19 +15,30 @@
 - Added local category suggestions for common grocery, transport, health, housing, dining, and service transactions.
 - Added a selectable income/expense time-series line chart with monthly-bar fallback, point-to-month filtering, transaction detail dialogs, post-upload review focus, and persistent light/dark themes.
 - Rebuilt the frontend in React with production output from Vite, four analytics views, searchable transaction details, a month-to-day cash-flow drill-down, and a collapsed PDF import drawer. See [React frontend](REACT_FRONTEND.md).
+- **Ledgerly 4 (2026-12-06):**
+  - Statements are now read in the browser (pdf.js) in German, English, French, Spanish and Japanese. This covers bank passbooks and card statements, password-protected PDFs, and several files at once. See [PDF import](PDF_IMPORT.md).
+  - The ledger has a currency (EUR, JPY, USD, GBP, CHF), and Excel export is built in the browser.
+  - New **Save** page: a yearly savings goal, fixed and flexible costs, an optimizer that never touches fixed costs, and dreams with the monthly amount they need. See [Savings planner](SAVINGS_PLANNER.md).
+  - Installable offline PWA for iPad/iPhone with a service worker, app icons, safe-area and touch layout, and a GitHub Pages workflow. See [iPad and offline](IPAD_AND_OFFLINE.md).
+  - Robustness: an error screen with backup download, a warning when the device refuses to save, persistent-storage request, and validation of saved plan data.
+  - Verified with 40 unit tests and an end-to-end run of the production build in headless Chrome emulating iPad and iPhone, including an offline import. All test PDFs are fictional.
 
 ## Next
 
-1. Test representative anonymized statements for each bank layout that needs to be supported, then tune its extraction rules where needed.
-2. Decide whether confirmed monthly history should persist only in the browser or in a database.
+1. Enable GitHub Pages (Settings → Pages → Source: GitHub Actions), push, and open the link on a real iPad in Safari: add it to the Home Screen and try an import in airplane mode.
+2. Test real (anonymized) Japanese, French and Spanish statements and tune the parser where layouts differ from the fictional samples.
+3. Support US-style month-first dates (`10/31/2026`, `Oct 31, 2026`).
+4. Optional: a Japanese user interface (the UI is English by project rule).
 
 ## Open decisions
 
 - Should users be able to compare several months in a dashboard after closing the app?
 - Which banks or PDF layouts should be supported first?
-- Should the app run only locally, or be hosted later?
+- ~~Should the app run only locally, or be hosted later?~~ Decided: a static, installable web app that keeps all data on the device (see DECISIONS.md).
 
 ## Change history
+
+- 2026-12-06 — `frontend/`, `.github/workflows/deploy-pages.yml`, `.gitignore`, `README.md`, `docs/`: Ledgerly 4. Added in-browser multilingual PDF import (DE/EN/FR/ES/JA), a ledger currency, client-side Excel export, the Save page (savings optimizer and dreams), an offline PWA for iPad/iPhone, an error recovery screen, storage warnings, and GitHub Pages deployment.
 
 - 2026-11-15 — `frontend/src/budget.tsx`, `frontend/src/budget.css`, `frontend/src/react-app.tsx`, `frontend/src/chart-lab.css`, `frontend/dist/`, `docs/`: Added a persistent Budget Planner, vertical monthly bars, income/expense pie, and spending-category pie. See [Budget Planner](BUDGET_PLANNER.md) and [Chart Lab](CHART_LAB.md).
 

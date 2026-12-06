@@ -1,3 +1,4 @@
+
 # Instructions for Agents
 
 ## Project
@@ -42,3 +43,10 @@ Record every change to project files with the date, affected files, and a short 
 - 2026-11-15 — `frontend/`, `docs/`: Migrated the React frontend to TypeScript, enlarged and floated the connection network, added horizontal monthly bars, and added next-month forecasting, recurring-transaction detection, and Arun/Trade Republic transfer analysis.
 - 2026-11-15 — `frontend/src/react-app.tsx`, `frontend/src/forecast.css`, `frontend/dist/`, `docs/`: Added Revolut to own-account matching and made Sent, Received, and Net cards filter the full matching transfer list.
 - 2026-11-15 — `frontend/src/budget.tsx`, `frontend/src/budget.css`, `frontend/src/react-app.tsx`, `frontend/src/chart-lab.css`, `frontend/dist/`, `docs/`: Added persistent monthly budget calculations, savings guidance, vertical monthly bars, and flow/category pie charts.
+- 2026-12-06 — `frontend/src/lib/ml/`, `frontend/src/components/charts/`: Restored missing source modules (on-device models, charts) from the last production bundle as TypeScript.
+- 2026-12-06 — `frontend/src/lib/pdf/`, `frontend/src/lib/categorize.ts`, `frontend/src/components/ImportPanel.tsx`: In-browser PDF import for German, English, French, Spanish and Japanese statements (passbooks, card statements, password-protected PDFs, multiple files) with parser tests.
+- 2026-12-06 — `frontend/src/lib/format.ts`, `frontend/src/lib/xlsx.ts`, `frontend/src/lib/exporter.ts`, `frontend/src/pages/Data.tsx`, `frontend/src/types.ts`: Ledger currency (EUR/JPY/USD/GBP/CHF) and a dependency-free client-side Excel export.
+- 2026-12-06 — `frontend/src/lib/savings.ts`, `frontend/src/lib/savings.test.ts`, `frontend/src/pages/Save.tsx`, `frontend/src/components/meta.ts`, `frontend/src/App.tsx`, `frontend/src/styles/pages.css`: Added the Save page (yearly goal, fixed/flexible costs, optimizer, dreams).
+- 2026-12-06 — `frontend/vite.config.js`, `frontend/scripts/`, `frontend/public/`, `frontend/index.html`, `frontend/src/main.tsx`, `frontend/src/styles/layout.css`, `frontend/package.json`, `.gitignore`, `.github/workflows/deploy-pages.yml`: Offline installable PWA for iPad/iPhone (service worker, manifest, icons, safe areas, touch sizes) and GitHub Pages deployment.
+- 2026-12-06 — `frontend/src/components/ErrorBoundary.tsx`, `frontend/src/lib/storage.ts`, `frontend/src/App.tsx`: Error recovery screen, storage-failure warning, persistent-storage request, validation of saved planner lines.
+- 2026-12-06 — `README.md`, `docs/`: Documented iPad/offline use, deployment, PDF import formats, the savings planner, and related decisions.

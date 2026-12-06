@@ -1,52 +1,71 @@
 # Financial Dashboard for Bank Statements
 
-Ledgerly is a local React analytics app for user-supplied PDF bank statements. It extracts transactions into an editable review table and displays them in interactive overview, cash-flow, spending, and transaction views.
+Ledgerly is a private finance dashboard for PDF bank statements. It reads statements in **German, English, French, Spanish and Japanese**, turns them into an editable transaction table, exports them to Excel, and shows them in an interactive dashboard with budgets, a savings planner and on-device insights.
+
+Everything runs in the browser on your own device. Statements are never uploaded. After the first visit the app works **offline**, and on iPad or iPhone it can be added to the Home Screen and used like an app.
 
 The app processes only sample data or bank statements supplied by the user. No real banking data is included with the project or committed to Git.
+
+## Use it on an iPad or iPhone
+
+1. Open the published address in Safari (see [Publish](#publish-share-with-a-friend)).
+2. Tap **Share → Add to Home Screen**.
+3. Open Ledgerly from the Home Screen. It works without internet from now on.
+
+Data stays on that device. Download a backup on the **Data** page now and then. Details: [docs/IPAD_AND_OFFLINE.md](docs/IPAD_AND_OFFLINE.md).
+
+## Pages
+
+| Page | What it does |
+| --- | --- |
+| Home | Income, expenses, net flow, safe-to-spend, cash-flow timeline, insights |
+| Activity | Searchable, editable transaction list |
+| Analyze | Flow network, categories, months, transfers between own accounts |
+| Plan | Budgets, goals, what-if simulator, forecast |
+| **Save** | Yearly savings goal: fixed costs stay, flexible costs are optimized; dreams with the monthly amount they need ([docs/SAVINGS_PLANNER.md](docs/SAVINGS_PLANNER.md)) |
+| Ask | Questions in plain English, answered on the device |
+| Data | PDF import, Excel export, backup/restore, currency, model file |
 
 ## Folder structure
 
 ```text
-frontend/              React user interface and production build
-  src/                 React components and styles
-  dist/                Production files served by Python
-backend/               Local PDF extraction and static-file server
-  app/                 Server code
-data/                  Local, untracked runtime data
-  uploads/             Temporarily uploaded PDF files
-docs/                  Architecture and implementation notes
-  STATUS.md            Current progress and next concrete task
-  ROADMAP.md           Planned implementation stages
-  DECISIONS.md         Technical decisions and their rationale
-  DATA_MODEL.md        Shared data model for table, export, and dashboard
+frontend/              React + TypeScript app (Vite), the whole application
+  src/lib/pdf/         In-browser PDF statement reader (5 languages, card statements)
+  src/lib/savings.ts   Savings optimizer
+  public/              Manifest, icons; pdfjs/ is generated at build time
+  scripts/             pdf.js asset copy, service-worker template, icon generator
+  dist/                Production build (generated, not in Git)
+backend/               Optional local static server (and the earlier Python importer)
+data/                  Local, untracked runtime data (uploads/, exports/)
+docs/                  Status, decisions, roadmap, data model, feature notes
+.github/workflows/     GitHub Pages deployment
 ```
 
-## Planned workflow
-
-1. Upload a PDF
-2. Detect transactions, then review or correct them in a table
-3. Save confirmed rows to the browser ledger
-4. Explore income, expenses, categories, and transaction history
-
-Current progress, open tasks, and next steps are tracked in [docs/STATUS.md](docs/STATUS.md). Technical decisions are recorded in [docs/DECISIONS.md](docs/DECISIONS.md).
-
 ## Run locally
-
-Install the frontend and PDF parser once, build React, then start the app:
 
 ```powershell
 cd frontend
 npm install
-npm run build
-cd ..
-python -m pip install -r backend/requirements.txt
-python backend/app/server.py
+npm test           # unit tests (parser, savings optimizer, …)
+npm run dev        # development server on http://127.0.0.1:5173
+npm run build      # type-check + production build into dist/
+npm run preview    # serve the build on http://localhost:4173 (offline mode active)
 ```
 
-Then open `http://127.0.0.1:8081`. The built React app is served by Python, and confirmed transactions remain in that browser's local storage. See [React frontend](docs/REACT_FRONTEND.md) for the page structure and interaction model.
+The optional Python server also serves the build: `python backend/app/server.py`, then open `http://127.0.0.1:8081`.
+
+## Publish (share with a friend)
+
+- **GitHub Pages:** enable *Settings → Pages → Source: GitHub Actions* once. After that, every push to `main` tests, builds and publishes the app (`.github/workflows/deploy-pages.yml`).
+- **Any static host:** upload the contents of `frontend/dist/` (for example with Netlify Drop).
+
+HTTPS is required for offline mode and Home Screen installation. Each person who opens the link gets their own empty app; no data is shared.
+
+Current progress is tracked in [docs/STATUS.md](docs/STATUS.md), and decisions in [docs/DECISIONS.md](docs/DECISIONS.md). PDF formats are described in [docs/PDF_IMPORT.md](docs/PDF_IMPORT.md).
 
 ## Change log
 
+- 2026-12-06 — `frontend/`, `.github/workflows/deploy-pages.yml`, `.gitignore`, `README.md`, `docs/`: In-browser PDF import for German, English, French, Spanish and Japanese statements (including card statements and password-protected PDFs), multi-currency ledger, client-side Excel export, Savings planner page, offline PWA for iPad/iPhone, error recovery screen, GitHub Pages deployment.
 - 2026-11-15 — `.gitignore`: Explicitly excluded PDF statements and Excel exports from Git, while retaining the empty runtime folders.
 - 2026-11-15 — `backend/`, `frontend/src/app.js`, `frontend/index.html`, `README.md`, `docs/`: Added a runnable local import API, date-sorted multi-month ledger handling, duplicate protection, and backend startup instructions.
 

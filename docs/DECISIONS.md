@@ -69,3 +69,31 @@ The server exposes a same-origin PDF import API and serves the frontend, while t
 **Decision:** Store confirmed transactions in browser storage and sort by transaction `Date`, not upload time.
 
 Users can upload an October statement in November and a January statement later; all dashboard filters, the recent list, and the Excel export use the transaction date. Before rows are added, Ledgerly compares date, description, amount, and balance to prevent accidental repeat imports.
+
+## Ledgerly 4: static offline app instead of a local server (2026-12-06)
+
+**Decision:** Read PDFs and build Excel files in the browser, and ship the app as an installable, offline-capable PWA on a static host. The Python server becomes optional.
+
+- **Why:** The app has to run on a friend's iPad, which cannot run a Python server, and it has to work without internet. A static PWA meets both needs and keeps the privacy model: statements never leave the device.
+- **Trade-off:** About 4.6 MB is downloaded and cached on first use. Most of it is the pdf.js worker and the CJK character maps that Japanese PDFs need. To keep the first screen fast, the PDF reader is a separate chunk that loads only on import.
+- **Trade-off:** Data lives in one browser on one device. There is no sync; JSON backups move data between devices. Safari may evict data of sites that are not installed, so the app requests persistent storage and warns when a save fails.
+- **Rejected:** A hosted backend with accounts. It would mean storing other people's bank data on a server, which is a far bigger privacy and security burden than this project needs.
+- The earlier CDN loading of pdf.js and SheetJS is replaced by bundled pdf.js and a small built-in `.xlsx` writer (no SheetJS).
+
+## Multilingual statement parser (2026-12-06)
+
+**Decision:** One layout-tolerant parser with per-language vocabularies instead of one parser per bank.
+
+- Sign detection tries, in order: explicit sign, debit/credit column, balance change, income keywords. Rows decided by keywords alone are marked for review, because guessing silently would corrupt totals.
+- Card statements are detected by keywords, and for Japanese also by the pattern of no balances and mostly positive amounts. Their signs are flipped.
+- A repeated identical line is dropped only when balances prove it is a repeat; otherwise it is kept and marked for review. The old Python importer dropped one genuine repeated payment in a real statement.
+- The UI stays in English (project rule). Japanese, Spanish and French appear only as data.
+
+## Ledger currency (2026-12-06)
+
+**Decision:** One currency per ledger, set by the first imported statement; amounts are never converted. Thresholds that were written for euros (anomaly minimums, rounding steps, graph cut-offs) are multiplied by a currency scale (100 for JPY).
+
+## Savings planner reuses plan state (2026-12-06)
+
+**Decision:** The Save page stores its yearly goal as the existing monthly `savingsTarget` and uses the existing `goals` as dreams. Only the cost lines are new (`PlanState.lines`). This way Plan, Forecast, Save and "safe to spend" always agree, and there is one source of truth.
+

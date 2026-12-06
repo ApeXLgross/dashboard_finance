@@ -2,38 +2,62 @@
 
 ## Architecture
 
-The user interface is a React application written in TypeScript and built with Vite. Source files live in `frontend/src/`; `npm run build` type-checks the source and creates production files in `frontend/dist/`. The Python service automatically serves `frontend/dist/` when the build exists and continues to expose `/api/import` for local PDF extraction. See [TypeScript frontend](TYPESCRIPT.md).
+Ledgerly 4 is a React + TypeScript app built with Vite. `npm run build` type-checks the code and writes static production files to `frontend/dist/`. They can be served by any web host, `npm run preview`, or the optional Python server. Everything runs on the user's device, including PDF reading and Excel export. There are no cloud or AI API calls. The build is an offline-capable PWA (see [iPad and offline](IPAD_AND_OFFLINE.md)). See [TypeScript frontend](TYPESCRIPT.md).
 
-The confirmed transaction ledger remains in browser `localStorage` under `ledgerly-master-ledger-v1`. Existing saved transactions from the previous frontend therefore remain available after the migration.
+```text
+frontend/src/
+  main.tsx, App.tsx        entry point, app state, persistence, actions
+  state.tsx                shared context (useApp) — no prop drilling
+  types.ts                 Transaction, Settings, PlanState, Goal …
+  lib/                     pure logic, unit-tested with Vitest
+    aggregate.ts           totals, byPeriod, byCategory, median … (single source of truth)
+    categorize.ts          shared keyword rules, transaction type, merchant keys, display names
+    insights.ts            recurring payments, anomalies, duplicates, hot categories
+    forecast.ts            next-month forecast and month-end projection
+    plan.ts                budget suggestions/progress, goals, what-if, month review
+    storage.ts             versioned localStorage keys, backup/restore
+    exporter.ts            Excel workbook built in the browser (xlsx.ts; CSV fallback)
+    xlsx.ts                dependency-free .xlsx writer
+    pdf/                   in-browser statement reader (extract.ts: pdf.js, parse.ts: rows; see PDF_IMPORT.md)
+    savings.ts             savings optimizer, dreams, prefill from the ledger
+    format.ts              currency-aware money formatting (EUR, JPY, USD, GBP, CHF)
+    demo.ts                fictional, deterministic demo data
+    ml/                    on-device models (see INSIGHTS_ML.md)
+  components/              Icon, AppIcon, Dock, ui (Panel, Sheet, Segmented …), lists, modal, import
+  components/charts/       Timeline, CategoryChart (bars/donut), ConnectionGraph, MonthBars
+  pages/                   Home, Activity, Analyze, Plan, Save, Ask, Data
+  components/ErrorBoundary recovery screen with backup download
+  styles/                  tokens, layout, components, charts, pages
+```
 
-## Analytics views
+## Pages (dock)
 
-- **Overview:** KPI cards, cash-flow timeline, category distribution, and recent transactions.
-- **Cash flow:** large income/expense timeline, linked KPI filters, matching transaction list, and monthly comparison table. Selecting a period and then **Expenses** or **Income** displays every matching transaction for that month on the same page.
-- **Spending:** category analysis linked to expense transactions.
-- **Transactions:** searchable full ledger with a detail dialog.
-- **Chart Lab:** selectable connection graph, category bars, and monthly cash-flow chart. See [Chart Lab](CHART_LAB.md).
-- **Forecast:** next-month income, expense and net estimates, recurring transactions, and own-account transfer analysis. See [Forecast analytics](FORECAST.md).
-- **Budget:** persistent spreadsheet-style monthly planning, custom expenses, savings targets, and reduction guidance. See [Budget Planner](BUDGET_PLANNER.md).
+| Page | Purpose |
+| --- | --- |
+| **Home** | KPI widgets, cash-flow timeline, insights, spending mix, subscriptions, month in review, recent activity. |
+| **Activity** | Searchable ledger, grouped by day, with category, type, and review filters. Exports the current filter to Excel. |
+| **Analyze** | One copy of each chart: flow network, cash flow with daily drill-down, categories (donut/bars), months, and own-account transfers. Selecting part of a chart filters the list below it. |
+| **Plan** | Budget (limits, progress, rollover, suggestions), Goals, What-if simulator, Forecast. |
+| **Save** | Savings planner: yearly goal, fixed and flexible costs, optimizer, dreams. See [Savings planner](SAVINGS_PLANNER.md). |
+| **Ask** | Offline question answering with the on-device model. |
+| **Data** | PDF import (several files, password prompt), Excel export, JSON backup and restore, ledger currency, model file download and load, own accounts, learned merchant rules, demo data, delete all. |
 
-## Chart drill-down
+Every page reads the same derived data from `App.tsx`: resolved rows, recurring payments, and insights. The numbers therefore always agree.
 
-The cash-flow timeline begins with monthly totals. Selecting a month changes the chart to daily activity for that month. **All months** returns to the monthly view. Selecting a day applies that month to the ledger and opens the transaction view. Point size represents transaction volume; vertical position represents income or expense value.
+## Transactions
 
-## PDF workflow
+Tapping a transaction opens a sheet where you can edit its date, description, amount, category, and type, or delete it.
 
-The **Import PDF statement** drawer appears after the analytics content and is closed by default. A selected PDF is sent to the local Python endpoint. Extracted rows can be edited, categorized, or removed before they are saved. Saving updates React state and browser storage immediately.
+When you change a category, Ledgerly can remember it for that merchant and apply it to similar transactions. These merchant rules appear on the Data page.
 
-## Development and production
-
-Install and build after changing React source:
+## Development
 
 ```powershell
 cd frontend
 npm install
-npm run build
-cd ..
-python backend/app/server.py
+npm test          # Vitest unit tests for lib/
+npm run build     # type-check + production build
+npm run preview   # serve the build with the service worker active
 ```
 
-For frontend development, run `npm run dev` in `frontend/` while the Python service is running. Vite proxies `/api` requests to port 8081.
+`npm run dev` and `npm run build` first copy the pdf.js character maps and fonts into `public/pdfjs/` (generated, ignored by Git). The service worker is registered only in production builds.

@@ -2,12 +2,24 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Local-first personal finance analytics for imported bank statements." />
-    <title>Ledgerly Analytics</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="Private finance dashboard for PDF bank statements. Runs offline on your device." />
+    <meta name="theme-color" content="#eef1fb" />
+    <!-- Installable app: Safari → Share → Add to Home Screen opens it full screen, also offline. -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Ledgerly" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <title>Ledgerly</title>
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/src/react-app.tsx"></script>
+    <noscript>Ledgerly needs JavaScript.</noscript>
+    <script type="module" src="./src/main.tsx"></script>
   </body>
 </html>

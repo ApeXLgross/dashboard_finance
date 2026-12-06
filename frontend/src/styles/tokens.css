@@ -1,0 +1,160 @@
+/* ───────── Design tokens (light) ───────── */
+:root {
+  color-scheme: light;
+  font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", Inter, system-ui, sans-serif;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+
+  --ink: #0f1729;
+  --ink-2: #334058;
+  --muted: #5f6c84;
+  --line: rgba(15, 23, 41, 0.08);
+  --line-strong: rgba(15, 23, 41, 0.14);
+  --accent: #5b50e6;
+  --accent-soft: rgba(91, 80, 230, 0.12);
+  --positive: #0b8f63;
+  --negative: #d93c5a;
+  --warning: #c27c00;
+  --income: #00a37a;
+  --expense: #ec4647;
+
+  --bg: #eef1fb;
+  --blob-1: #a8b5ff;
+  --blob-2: #ffc2df;
+  --blob-3: #9ff0d6;
+  --blob-4: #ffe3a3;
+
+  --glass: rgba(255, 255, 255, 0.58);
+  --glass-strong: rgba(255, 255, 255, 0.78);
+  --glass-border: rgba(255, 255, 255, 0.75);
+  --glass-highlight: rgba(255, 255, 255, 0.9);
+  --field: rgba(255, 255, 255, 0.7);
+  --hover: rgba(91, 80, 230, 0.07);
+  --shadow: 0 1px 1px rgba(15, 23, 41, 0.04), 0 12px 36px rgba(31, 38, 80, 0.10);
+  --shadow-lift: 0 2px 4px rgba(15, 23, 41, 0.05), 0 22px 50px rgba(31, 38, 80, 0.16);
+
+  --radius-xl: 30px;
+  --radius-lg: 22px;
+  --radius-md: 14px;
+  --radius-sm: 10px;
+  --spring: cubic-bezier(0.2, 0.9, 0.25, 1.25);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ───────── Dark theme ───────── */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #eef2fb;
+  --ink-2: #c9d1e3;
+  --muted: #9aa5bc;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --accent: #9a90ff;
+  --accent-soft: rgba(154, 144, 255, 0.16);
+  --positive: #3fd6a1;
+  --negative: #ff7a90;
+  --warning: #ffc24d;
+  --income: #1fc495;
+  --expense: #eb6263;
+
+  --bg: #090d1c;
+  --blob-1: #3b2fb8;
+  --blob-2: #8a2a6e;
+  --blob-3: #0f6f63;
+  --blob-4: #1d3f9a;
+
+  --glass: rgba(26, 32, 56, 0.55);
+  --glass-strong: rgba(30, 37, 64, 0.82);
+  --glass-border: rgba(255, 255, 255, 0.10);
+  --glass-highlight: rgba(255, 255, 255, 0.14);
+  --field: rgba(255, 255, 255, 0.06);
+  --hover: rgba(154, 144, 255, 0.10);
+  --shadow: 0 1px 1px rgba(0, 0, 0, 0.2), 0 14px 40px rgba(0, 0, 0, 0.35);
+  --shadow-lift: 0 2px 4px rgba(0, 0, 0, 0.25), 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  transition: background-color 0.4s var(--ease), color 0.4s var(--ease);
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: 0.5; }
+h1, h2, h3 { letter-spacing: -0.02em; }
+:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+
+/* ───────── Animated wallpaper (iPadOS-style) ───────── */
+.wallpaper { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--bg); transition: background 0.4s var(--ease); }
+.wallpaper i {
+  position: absolute;
+  width: 62vmax;
+  height: 62vmax;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.75;
+  animation: drift 26s ease-in-out infinite alternate;
+}
+.wallpaper i:nth-child(1) { background: var(--blob-1); top: -22vmax; left: -14vmax; }
+.wallpaper i:nth-child(2) { background: var(--blob-2); top: -10vmax; right: -24vmax; animation-duration: 32s; animation-delay: -8s; }
+.wallpaper i:nth-child(3) { background: var(--blob-3); bottom: -30vmax; left: 8vmax; animation-duration: 36s; animation-delay: -16s; }
+.wallpaper i:nth-child(4) { background: var(--blob-4); bottom: -26vmax; right: -12vmax; animation-duration: 30s; animation-delay: -4s; opacity: 0.55; }
+.wallpaper::after {
+  /* subtle grain so the gradients don't band */
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@keyframes drift {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(6vmax, 4vmax) scale(1.08); }
+  100% { transform: translate(-4vmax, 7vmax) scale(0.95); }
+}
+
+/* ───────── Glass material ───────── */
+.glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow), inset 0 1px 0 var(--glass-highlight);
+}
+
+/* ───────── App icon (squircle) ───────── */
+.app-icon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  color: #fff;
+  border-radius: 23%;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 6px 14px rgba(20, 24, 60, 0.18), inset 0 0.5px 0 rgba(255, 255, 255, 0.5);
+  overflow: hidden;
+}
+.app-icon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0.06) 48%, rgba(0, 0, 0, 0.04) 100%);
+  pointer-events: none;
+}
+.app-icon .icon { position: relative; z-index: 1; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.18)); }
+.theme-icon { background: linear-gradient(160deg, #39425e, #161b2e); }
+:root[data-theme="dark"] .theme-icon { background: linear-gradient(160deg, #f4f6ff, #b9c2e0); color: #1b2140; }
+
+.positive { color: var(--positive); }
+.negative { color: var(--negative); }
+.warning { color: var(--warning); }
+.muted { color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+}
