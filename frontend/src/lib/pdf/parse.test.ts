@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { displayName, merchantKey, ruleCategory } from "../categorize";
 import { itemsToLines } from "./extract";
-import { findDates, parseMoney, parseStatement, type PdfLine } from "./parse";
+import { describePages, findDates, parseMoney, parseStatement, type PdfLine } from "./parse";
 
 // All statements below are fictional fixtures.
 const CHAR = 5;
@@ -63,6 +63,57 @@ describe("German statement", () => {
     ]);
     expect(result.transactions[0].description).toBe("Lastschrift REWE Markt");
     expect(result.unsigned).toBe(false);
+  });
+});
+
+describe("Revolut-style statement (month-first dates, AU$ amounts, five number columns)", () => {
+  const header = [
+    line([["Custom Statement", 380]], 790, 1),
+    line([["Opening balance", 300], ["AU$2.00", 520]], 700, 1),
+    line([["Date", 40], ["Description", 124], ["Category", 257], ["Balance", 385], ["Fees", 537]], 760, 2),
+  ];
+  const row = (date: string, description: string, category: string, cells: string[], y: number) =>
+    line([[date, 40], [description, 124], [category, 257], ...cells.map((cell, i): [string, number] => [cell, [342, 385, 428, 471, 523][i]])], y, 2);
+  const result = parseStatement([
+    ...header,
+    row("Jul 1, 2026", "Top-up by *1234", "Top up", ["AU$25.00", "AU$27.00", "AU$0.00", "AU$0.00", "AU$0.00"], 740),
+    row("Jul 1, 2026", "Example Cafe", "Merchant", ["-AU$7.00", "AU$20.00", "AU$0.00", "AU$0.00", "AU$0.00"], 720),
+    row("Jul 2, 2026", "Spare change", "Others", ["-AU$1.00", "AU$19.00", "AU$0.00", "AU$0.09", "AU$0.00"], 700),
+    // Amount column shows only a dash: the amount follows from the balance change.
+    row("Jul 2, 2026", "Example Shop", "Merchant", ["-", "AU$15.00", "AU$0.00", "AU$0.00", "AU$0.00"], 680),
+    // Dash and unchanged balance: nothing moved.
+    row("Jul 3, 2026", "Declined Shop", "Merchant", ["-", "AU$15.00", "AU$0.00", "AU$0.00", "AU$0.00"], 660),
+    row("Jul 3, 2026", "Top-up by *1234", "Top up", ["AU$1.00", "AU$16.00", "AU$0.00", "AU$0.00", "AU$0.00"], 640),
+    // Same amount and balance as the earlier row, but a real second booking.
+    row("Jul 3, 2026", "Spare change", "Others", ["-AU$1.00", "AU$15.00", "AU$0.00", "AU$0.09", "AU$0.00"], 620),
+    row("Jul 3, 2026", "Spare change", "Others", ["-AU$1.00", "AU$14.00", "AU$0.00", "AU$0.09", "AU$0.00"], 600),
+  ], { today });
+
+  it("reads dates, amounts, balances and currency", () => {
+    expect(result.currency).toBe("AUD");
+    expect(result.transactions.map((t) => [t.date, t.description, t.amount, t.balance])).toEqual([
+      ["2026-07-01", "Example Cafe", -7, 20],
+      ["2026-07-01", "Top-up by *1234", 25, 27],
+      ["2026-07-02", "Example Shop", -4, 15],
+      ["2026-07-02", "Spare change", -1, 19],
+      ["2026-07-03", "Spare change", -1, 15],
+      ["2026-07-03", "Spare change", -1, 14],
+      ["2026-07-03", "Top-up by *1234", 1, 16],
+    ]);
+    expect(result.transactions.some((t) => t.needsReview)).toBe(false);
+  });
+
+  it("reports the pages that hold transactions", () => {
+    expect(result.foundOnPages).toEqual([2]);
+    expect(describePages([8, 9, 10, 12, 20, 21])).toBe("8–10, 12, 20–21");
+  });
+
+  it("parses month-first dates and dollar prefixes", () => {
+    const latin = { language: "latin" as const, refYear: 2026, refMonth: 12 };
+    expect(findDates("Dec 11, 2026 Generated", latin)[0].iso).toBe("2026-12-11");
+    expect(findDates("September 3rd 2026", latin)[0].iso).toBe("2026-09-03");
+    expect(parseMoney("-AU$27.00", "dot")).toEqual({ value: 27, negative: true });
+    expect(parseMoney("US$1,250.00", "dot")).toEqual({ value: 1250, negative: false });
   });
 });
 

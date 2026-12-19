@@ -10,7 +10,7 @@ import TransactionList from "../components/TransactionList";
 import CategoryChart from "../components/charts/CategoryChart";
 import { Panel, Segmented } from "../components/ui";
 import PayeeBars from "../components/PayeeBars";
-import { payeeBreakdown, regularPayees } from "../lib/payees";
+import { incomeBreakdown, namedPayees, payeeBreakdown } from "../lib/payees";
 
 const SEVERITY_ICON = { alert: "alert", warning: "flame", info: "sparkle" } as const;
 
@@ -24,8 +24,9 @@ export default function Home() {
   const projection = useMemo(() => projectMonthEnd(rows, recurring, plan.savingsTarget), [rows, recurring, plan.savingsTarget]);
   const attention = insights.filter((item) => item.severity !== "info");
   const monthly = useMemo(() => byPeriod(rows).reverse().slice(0, 12), [rows]);
-  const payees = useMemo(() => regularPayees(rows), [rows]);
+  const payees = useMemo(() => namedPayees(rows), [rows]);
   const breakdown = useMemo(() => payeeBreakdown(periodRows, payees), [periodRows, payees]);
+  const income = useMemo(() => incomeBreakdown(periodRows), [periodRows]);
   const hasRegular = breakdown.some((line) => line.regular);
   const [view, setView] = useState<"payee" | "category">("payee");
 
@@ -132,7 +133,7 @@ export default function Home() {
 
       <div className="home-grid">
         <Panel title="Where it went"
-          subtitle={hasRegular && view === "payee" ? "Payees you pay in 3 or more months have their own line" : undefined}
+          subtitle={hasRegular && view === "payee" ? "Payees you pay often or month after month have their own line" : undefined}
           actions={hasRegular
             ? <Segmented label="Group spending" value={view} onChange={(value) => setView(value as "payee" | "category")} options={[{ value: "payee", label: "By payee" }, { value: "category", label: "Categories" }]} />
             : <button className="link-button" onClick={() => navigate("analyze")}>See all</button>}>
@@ -140,6 +141,10 @@ export default function Home() {
             ? <PayeeBars lines={breakdown} limit={7} onSelect={showRows} />
             : <CategoryChart rows={periodRows} mode="bars" limit={5}
                 onSelect={(category) => showRows(category, periodRows.filter((row) => isExpense(row) && (row.category || "Uncategorized") === category))} />}
+        </Panel>
+
+        <Panel title="Where it came from" subtitle={income.length ? "Your income by source — tap one to see the payments" : undefined}>
+          <PayeeBars lines={income} limit={5} onSelect={showRows} empty="No income in this period." />
         </Panel>
 
         <Panel title="Latest" actions={<button className="link-button" onClick={() => navigate("activity")}>See all</button>}>

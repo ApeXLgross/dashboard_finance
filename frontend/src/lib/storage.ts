@@ -15,7 +15,7 @@ export const KEYS = {
 };
 
 /** Bump when the automatic category rules change, so saved rows are re-sorted once. */
-export const CATEGORY_RULES_VERSION = "2";
+export const CATEGORY_RULES_VERSION = "5"; // 5: no hardcoded payee names — frequent payees show their own name
 export const categoryRulesOutdated = () => read<string>(KEYS.categoryRules, "") !== CATEGORY_RULES_VERSION;
 export const markCategoryRulesCurrent = () => write(KEYS.categoryRules, CATEGORY_RULES_VERSION);
 

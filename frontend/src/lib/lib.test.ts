@@ -45,6 +45,9 @@ describe("categorize", () => {
     expect(ruleCategory("REWE Markt GmbH", -20)).toBe("Groceries");
     expect(ruleCategory("Vodafone GmbH", -30)).toBe("Bills");
     expect(ruleCategory("Anything", 100)).toBe("Income");
+    expect(ruleCategory("bet365", -25)).toBe("Uncategorized"); // shown by its own name when frequent
+    expect(ruleCategory("The Lott", -4.7)).toBe("Uncategorized");
+    expect(ruleCategory("Taptap Send", -90)).toBe("Uncategorized"); // no hardcoded names; shown by name when frequent
   });
 
   it("derives transfers from own-account settings", () => {

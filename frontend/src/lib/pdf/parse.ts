@@ -42,7 +42,22 @@ export interface ParseResult {
   unsigned: boolean;
   /** True for credit-card statements, where positive amounts are charges. */
   card: boolean;
+  /** PDF pages on which transactions were found (summary and legal pages are skipped). */
+  foundOnPages: number[];
   warnings: string[];
+}
+
+/** "8", "8–34" or "8–34, 36": where in the PDF the transactions were found. */
+export function describePages(pages: number[]): string {
+  const sorted = [...new Set(pages)].sort((a, b) => a - b);
+  const ranges: string[] = [];
+  for (let i = 0; i < sorted.length; i += 1) {
+    let j = i;
+    while (j + 1 < sorted.length && sorted[j + 1] === sorted[j] + 1) j += 1;
+    ranges.push(i === j ? `${sorted[i]}` : `${sorted[i]}–${sorted[j]}`);
+    i = j;
+  }
+  return ranges.join(", ");
 }
 
 // ---------------------------------------------------------------- text helpers
@@ -133,6 +148,8 @@ const MONTH_NAMES: [RegExp, number][] = [
 const monthFromName = (word: string) => MONTH_NAMES.find(([pattern]) => pattern.test(word.toLowerCase()))?.[1] ?? null;
 /** "15 Nov 2026", "15. November 2026", "15 de noviembre de 2026", "1er déc. 2026", "15-Nov-26". */
 const P_TEXT_MONTH = /(?<![\dA-Za-zÀ-ÿ])(\d{1,2})(?:er|\.)?[\s-]*(?:de\s+)?([A-Za-zÀ-ÿ]{3,10})\.?(?:[\s-]*(?:de\s+)?(\d{4}|\d{2}))?(?![\dA-Za-zÀ-ÿ])/g;
+/** Month first, as on US, Australian and Revolut statements: "Jul 1, 2026", "December 11th 2026". */
+const P_MONTH_FIRST = /(?<![\dA-Za-zÀ-ÿ])([A-Za-zÀ-ÿ]{3,10})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})(?!\d)/g;
 const P_MD_JA = /^\s*(\d{1,2})\s*(?:[/.-]|月\s*)(\d{1,2})(?:\s*日)?(?![\d/.,-])/;
 const P_DM_LATIN = /^\s*(\d{1,2})(?:\.(\d{1,2})\.|\/(\d{1,2}))(?![\d/.,])/;
 
@@ -163,6 +180,12 @@ export function findDates(text: string, ctx: DateContext): DateHit[] {
     hits = collect(text, P_TEXT_MONTH, (m) => {
       const month = monthFromName(m[2]);
       return month && m[3] ? makeDate(expandYear(m[3], ctx), month, Number(m[1])) : null;
+    });
+  }
+  if (!ja && !hits.length) {
+    hits = collect(text, P_MONTH_FIRST, (m) => {
+      const month = monthFromName(m[1]);
+      return month ? makeDate(Number(m[3]), month, Number(m[2])) : null;
     });
   }
   if (ja) {
@@ -244,7 +267,7 @@ const MONEY_PATTERNS: Record<NumberStyle, RegExp> = {
   integer: /^(?:\d{1,3}(?:,\d{3})+(?:\.\d{2})?|\d+(?:\.\d{2})?)$/,
 };
 
-const CURRENCY_TOKEN = /^(EUR|€|JPY|円|¥|USD|\$|GBP|£|CHF)$/i;
+const CURRENCY_TOKEN = /^(EUR|€|JPY|円|¥|USD|\$|GBP|£|CHF|AUD|NZD|CAD|[A-Z]{1,3}\$)$/i;
 
 export function parseMoney(raw: string, style: NumberStyle): Money | null {
   let text = raw.trim();
@@ -253,14 +276,15 @@ export function parseMoney(raw: string, style: NumberStyle): Money | null {
     negative = true;
     text = text.slice(1, -1);
   }
-  text = text.replace(/^(EUR|JPY|USD|GBP|CHF)\s*/i, "").replace(/\s*(EUR|JPY|USD|GBP|CHF|円)$/i, "");
+  text = text.replace(/^(EUR|JPY|USD|GBP|CHF|AUD|NZD|CAD)\s*/i, "").replace(/\s*(EUR|JPY|USD|GBP|CHF|AUD|NZD|CAD|円)$/i, "");
   if (/^[-△▲]/.test(text)) {
     negative = true;
     text = text.slice(1);
   } else if (text.startsWith("+")) {
     text = text.slice(1);
   }
-  text = text.replace(/^[¥€$£]\s*/, "");
+  // "€12.00", "$12.00" and dollar prefixes such as "AU$12.00", "A$", "US$", "NZ$", "CA$".
+  text = text.replace(/^(?:[A-Z]{1,3}\$|[¥€$£])\s*/, "");
   if (/^[-△▲]/.test(text)) {
     negative = true;
     text = text.slice(1);
@@ -291,7 +315,10 @@ export function detectCurrency(text: string, language: Language): CurrencyCode |
   const counts: [CurrencyCode, number][] = [
     ["JPY", (text.match(/円|¥|JPY/g) || []).length],
     ["EUR", (text.match(/€|\bEUR\b/g) || []).length],
-    ["USD", (text.match(/\$|\bUSD\b/g) || []).length],
+    ["AUD", (text.match(/\bAU?\$|\bAUD\b/g) || []).length],
+    ["NZD", (text.match(/\bNZ\$|\bNZD\b/g) || []).length],
+    ["CAD", (text.match(/\bCA?\$|\bCAD\b/g) || []).length],
+    ["USD", (text.match(/(?<![A-Z])\$|\bUS\$|\bUSD\b/g) || []).length],
     ["GBP", (text.match(/£|\bGBP\b/g) || []).length],
     ["CHF", (text.match(/\bCHF\b/g) || []).length],
   ];
@@ -396,9 +423,10 @@ const INCOME_HINT = /キユウヨ|キュウヨ|シヨウヨ|ショウヨ|リソ�
 interface RawRow {
   date: string;
   description: string;
-  money: (Money & { x: number })[];
+  money: (Money & { x: number; empty?: boolean })[];
   columns: Columns | null;
   index: number;
+  page: number;
 }
 
 function lineText(line: PdfLine) {
@@ -431,6 +459,11 @@ export function parseStatement(rawLines: PdfLine[], options: ParseOptions = {}):
   const rows: RawRow[] = [];
   let columns: Columns | null = null;
   let opening: number | null = null;
+  /** Left edge of a "Category" column (e.g. Revolut), whose words are not part of the description. */
+  let categoryX: number | null = null;
+  // Rows end in up to six numbers (Revolut: money in/out, balance, tax, other taxes, fees).
+  // Yen statements stay at four, because a number in the description would also read as an amount.
+  const maxAmounts = numberStyle === "integer" ? 4 : 6;
 
   lines.forEach((line, index) => {
     const text = texts[index];
@@ -442,6 +475,11 @@ export function parseStatement(rawLines: PdfLine[], options: ParseOptions = {}):
     if (!firstDate) {
       const found = detectColumns(line.tokens);
       if (found) columns = found;
+      const words = line.tokens.map((token) => token.text.toLowerCase());
+      if (words.includes("description")) {
+        const category = line.tokens.find((token) => token.text.toLowerCase() === "category");
+        categoryX = category ? category.x0 : null;
+      }
       return;
     }
     // A date far into the line (e.g. "Kontostand am 31.10.") is not a booking date.
@@ -451,19 +489,33 @@ export function parseStatement(rawLines: PdfLine[], options: ParseOptions = {}):
     const money: RawRow["money"] = [];
     let cut = line.tokens.length;
     let pendingNegative = false;
-    for (let i = line.tokens.length - 1; i >= 0 && money.length < 4; i -= 1) {
+    for (let i = line.tokens.length - 1; i >= 0 && money.length < maxAmounts; i -= 1) {
       const token = line.tokens[i];
       const value = token.text.trim();
       if (CURRENCY_TOKEN.test(value) || /^[*※]$/.test(value)) { cut = i; continue; }
       if (/^[SH]$/.test(value) && language === "latin") { pendingNegative = value === "S"; cut = i; continue; }
       if (i > 0 && isDateToken(value, ctx) && money.length === 0) { cut = i; continue; }
+      if (/^[-–]$/.test(value) && money.length) {
+        const next = line.tokens[i + 1];
+        if (next && next.x0 - token.x1 < Math.max(4, (token.x1 - token.x0) * 2) && !money[0].negative) {
+          money[0].negative = true; // "- 25.00": a minus sign printed as its own piece of text
+        } else {
+          // A dash alone in the amount column (Revolut): the amount is not printed, but the balance
+          // after it is — the amount is worked out from the balance change in reconcileBalances().
+          money.unshift({ value: 0, negative: false, empty: true, x: (token.x0 + token.x1) / 2 });
+        }
+        cut = i;
+        continue;
+      }
       const parsed = parseMoney(value, numberStyle);
       if (!parsed) break;
       money.unshift({ ...parsed, negative: parsed.negative || pendingNegative, x: (token.x0 + token.x1) / 2 });
       pendingNegative = false;
       cut = i;
     }
-    let descriptionText = line.tokens.slice(0, cut).map((token) => token.text).join(" ");
+    let descriptionText = line.tokens.slice(0, cut)
+      .filter((token, i) => i === 0 || categoryX == null || token.x0 < categoryX - 4)
+      .map((token) => token.text).join(" ");
 
     // Fallback (European statements): amounts anywhere after the date, like the original Python importer.
     if (!money.length && numberStyle !== "integer") {
@@ -489,7 +541,7 @@ export function parseStatement(rawLines: PdfLine[], options: ParseOptions = {}):
       return;
     }
     if (description.length < 2) return;
-    rows.push({ date: firstDate.iso, description, money, columns, index });
+    rows.push({ date: firstDate.iso, description, money, columns, index, page: line.page });
   });
 
   // Card statements: charges are positive, refunds negative — the opposite of an account statement.
@@ -505,7 +557,8 @@ export function parseStatement(rawLines: PdfLine[], options: ParseOptions = {}):
   if (descending) rows.reverse();
 
   const seen = new Set<string>();
-  const transactions: (Transaction & { _candidates: number[] })[] = [];
+  let lastFingerprint = "";
+  const transactions: (Transaction & { _candidates: number[]; _fromBalance?: boolean })[] = [];
   for (const row of rows) {
     const signed = row.money.map((item) => (item.negative ? -item.value : item.value));
     let amount: number | null = null;
@@ -545,11 +598,14 @@ export function parseStatement(rawLines: PdfLine[], options: ParseOptions = {}):
 
     const fingerprint = `${row.date}|${row.description.toLowerCase()}|${amount}|${balance}`;
     const repeated = seen.has(fingerprint);
-    // With a balance an identical line is the same booking printed twice (e.g. at a page break).
-    if (repeated && balance != null) continue;
+    // With a balance, an identical line right after the original is the same booking printed twice
+    // (e.g. at a page break). Further apart it is a real second booking that happens to end on the
+    // same balance (spend 1, top up 1, spend 1 again).
+    if (repeated && balance != null && fingerprint === lastFingerprint) continue;
     seen.add(fingerprint);
+    lastFingerprint = fingerprint;
     // Without a balance it may be a genuine second payment — keep it, but ask the user.
-    if (repeated) decided = false;
+    if (repeated && balance == null) decided = false;
     transactions.push({
       date: row.date,
       description: row.description,
@@ -559,17 +615,22 @@ export function parseStatement(rawLines: PdfLine[], options: ParseOptions = {}):
       ...(options.sourceFile ? { sourceFile: options.sourceFile } : {}),
       ...(!decided ? { needsReview: true } : {}),
       _candidates: signed.map(Math.abs),
+      ...(row.money[0].empty ? { _fromBalance: true } : {}),
     });
   }
 
   reconcileBalances(transactions, opening);
-  const result = transactions.map(({ _candidates, ...row }) => row);
+  // A dash row whose balance did not change moved no money (e.g. a declined payment).
+  const result = transactions
+    .filter((row) => !(row._fromBalance && row.amount === 0))
+    .map(({ _candidates, _fromBalance, ...row }) => row);
   if (card) warnings.push("Read as a card statement: charges are expenses and refunds are income.");
   if (unsigned) warnings.push("Amounts in this statement have no +/− sign. Debits and credits were worked out from columns and balances — rows marked Review need a quick check.");
   if (!result.length) warnings.push("No transactions were recognized in this PDF.");
   return {
     transactions: result.sort((a, b) => a.date.localeCompare(b.date) || a.description.toLowerCase().localeCompare(b.description.toLowerCase())),
     currency, language, numberStyle, unsigned, card, warnings,
+    foundOnPages: [...new Set(rows.map((row) => row.page))].sort((a, b) => a - b),
   };
 }
 
@@ -578,13 +639,18 @@ export function parseStatement(rawLines: PdfLine[], options: ParseOptions = {}):
  * the numbers on the line, it becomes the amount (fixing a missing or wrong sign); rows that still
  * do not add up are marked for review.
  */
-export function reconcileBalances(rows: (Transaction & { _candidates?: number[] })[], opening: number | null = null) {
+export function reconcileBalances(rows: (Transaction & { _candidates?: number[]; _fromBalance?: boolean })[], opening: number | null = null) {
   let previous: number | null = opening;
   for (const row of rows) {
     const balance = row.balance;
     if (previous != null && balance != null) {
       const difference = Math.round((balance - previous) * 100) / 100;
-      if (Math.abs(difference - row.amount) > 0.01) {
+      if (row._fromBalance) {
+        // The amount was not printed: the balance change is the amount.
+        row.amount = difference;
+        row.category = ruleCategory(row.description, difference);
+        delete row.needsReview;
+      } else if (Math.abs(difference - row.amount) > 0.01) {
         if ((row._candidates || [Math.abs(row.amount)]).some((value) => Math.abs(value - Math.abs(difference)) <= 0.01)) {
           row.amount = difference;
           row.category = ruleCategory(row.description, difference);

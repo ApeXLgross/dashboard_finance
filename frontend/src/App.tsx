@@ -9,6 +9,7 @@ import { trainIntentModel } from "./lib/ml/assistant";
 import { REVIEW_THRESHOLD, categorizeRows, train, type MerchantMemory } from "./lib/ml/classifier";
 import type { LedgerlyModelFile } from "./lib/ml/modelFile";
 import { mergeNB } from "./lib/ml/naiveBayes";
+import { nameFrequentPayees } from "./lib/payees";
 import {
   EMPTY_PLAN, categoryRulesOutdated, clearAll, markCategoryRulesCurrent, loadImportedModel, loadLedger, loadMemory, loadPlan, loadSettings, loadTheme,
   onStorageError, requestPersistentStorage, restoreBackup, saveImportedModel, saveLedger, saveMemory, savePlan, saveSettings, saveTheme, type Backup,
@@ -98,7 +99,8 @@ export default function App() {
   const setPlan = (next: PlanState) => { setPlanState(next); savePlan(next); };
 
   // Derived data — every view reads from these, so numbers always agree.
-  const rows = useMemo(() => ledger.map((row) => ({ ...row, type: transactionType(row, settings), autoType: !row.type })), [ledger, settings]);
+  // Frequent payees without a category show their own name (e.g. "bet365") instead of "Uncategorized".
+  const rows = useMemo(() => nameFrequentPayees(ledger.map((row) => ({ ...row, type: transactionType(row, settings), autoType: !row.type }))), [ledger, settings]);
   const months = useMemo(() => monthsIn(rows).reverse(), [rows]);
   const activePeriod = period === "latest" ? (months[0] ?? "all") : period === "all" || months.includes(period) ? period : "all";
   const periodRows = useMemo(() => (activePeriod === "all" ? rows : rows.filter((row) => row.date.startsWith(activePeriod))), [rows, activePeriod]);
@@ -109,17 +111,25 @@ export default function App() {
 
   // One-time repair after a rules update: re-sort categories the app chose itself (never the user's
   // own choices) and drop old "check" flags that only meant "unsure category".
+  // On every start, rows still "Uncategorized" are tried again, so new rules always reach
+  // saved rows — even if a one-time re-sort was missed.
   useEffect(() => {
-    if (!categoryRulesOutdated()) return;
-    markCategoryRulesCurrent();
+    const outdated = categoryRulesOutdated();
+    if (outdated) markCategoryRulesCurrent();
     const automatic = (row: Transaction) => !row.demo && row.categorySource !== "user" && row.categorySource !== "memory";
-    if (!ledger.some(automatic)) return;
+    const retry = (row: Transaction) => automatic(row) && (outdated || (row.category || "Uncategorized") === "Uncategorized");
+    if (!ledger.some(retry)) return;
     const trusted = train(ledger.filter((row) => !automatic(row)), importedModel?.categoryModel);
-    setLedger(ledger.map((row) => {
-      if (!automatic(row)) return row;
+    let changed = false;
+    const next = ledger.map((row) => {
+      if (!retry(row)) return row;
       const readerFlag = Boolean(row.needsReview) && (row.confidence ?? 0) >= REVIEW_THRESHOLD;
-      return categorizeRows([{ ...row, needsReview: readerFlag || undefined }], trusted, memory)[0];
-    }));
+      const result = categorizeRows([{ ...row, needsReview: readerFlag || undefined }], trusted, memory)[0];
+      if (result.category === row.category && !outdated) return row;
+      changed = true;
+      return result;
+    });
+    if (changed) setLedger(next);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const notify = useCallback((message: string, tone: "info" | "success" | "error" = "info") => {

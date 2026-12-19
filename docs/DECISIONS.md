@@ -112,6 +112,18 @@ Users can upload an October statement in November and a January statement later;
 
 **Decision:** One currency per ledger, set by the first imported statement; amounts are never converted. Thresholds that were written for euros (anomaly minimums, rounding steps, graph cut-offs) are multiplied by a currency scale (100 for JPY).
 
+## Statements with summary pages, dash amounts and repeated balances (2026-12-19)
+
+**Decision:** Every page is scanned and only dated lines with amounts count as transactions, so summary and legal pages are skipped on their own; the import message names the pages where transactions were found instead of showing a page picker. A lone "-" in the amount column means the amount is not printed: it is taken from the balance change, and the row is dropped if the balance did not change. A dash right next to a number is still read as its minus sign. A line identical to the previous one (same date, text, amount and balance) is a page-break repeat and is dropped; identical lines further apart are real bookings.
+
+**Trade-off:** Up to six trailing numbers are read for decimal formats (Revolut has five columns), but yen statements stay at four, because their whole-number amounts are hard to tell apart from numbers in the description. A consolidated statement with several currency accounts still imports into one ledger currency; the dominant currency wins.
+
+## Categories for frequent payees are found from the data, not written into the code (2026-12-19)
+
+**Decision:** No payee or merchant names are listed in the code for this. A payee in Uncategorized or Other that is paid 3+ times (3+ on one day or in 2+ months), and an income source that pays twice in a month or in 2+ months, is shown with its own name as the category. "Where it came from" uses the same names; one-off income is "Other income". This happens when rows are displayed; the saved rows keep their category, and categories the user picked are never replaced.
+
+**Trade-off:** Earlier keyword groups (Gambling, money-transfer apps, Salary/Top-ups/Refunds) were removed at the user's request. Names are only as clean as the bank's description, so one payee written two ways (e.g. "Transfer to JANE DOE" and "To J DOE") gives two lines until the user merges them by changing the category with "apply to similar".
+
 ## Savings planner reuses plan state (2026-12-06)
 
 **Decision:** The Save page stores its yearly goal as the existing monthly `savingsTarget` and uses the existing `goals` as dreams. Only the cost lines are new (`PlanState.lines`). This way Plan, Forecast, Save and "safe to spend" always agree, and there is one source of truth.

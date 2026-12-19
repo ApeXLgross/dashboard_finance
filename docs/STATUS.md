@@ -31,6 +31,18 @@
 
 - **Remaining and regular payees (2026-12-06, after user feedback):** Home leads with Remaining, Income and Expenses and a month-by-month table. Payees paid in 3+ different months (e.g. a monthly transfer to a person, a phone contract) get their own line under their own name in "Where it went" and in "Regular payments" on Insights. Tested with the real statement (3 regular payee lines in the latest month) and with demo data on iPad and iPhone.
 
+- **Revolut-style statements and "where were the transactions" (2026-12-19, after user feedback):** A 40-page consolidated statement whose transactions start on page 8 gave "No transactions were recognized". The reader now understands month-first dates ("Jul 1, 2026"), dollar prefixes (AU$, US$, NZ$, CA$), rows with up to six numbers, a Category column, and a dash in the amount column (amount taken from the balance change). AUD, NZD and CAD are ledger currencies. After an import the message says on which pages the transactions were found (e.g. "found on pages 8–34 of 40"). Real statement check: 728 rows, amounts add up exactly to closing minus opening balance, 0 rows to check; the German statement still gives the same 183 rows. `npm start` now exists (same as `npm run dev`, opens the browser).
+
+- **Income by source and named frequent payees (2026-12-19, after user feedback):** Home has a "Where it came from" panel that splits income into Salary, Top-ups, Refunds, Interest, Benefits, Transfers in and Other income, each with its main payers; tapping a line opens its payments. Payees with no real category that come back often (3+ payments, with 3+ on one day or in 2+ months) get their own line in "Where it went" with a "frequent" tag instead of hiding in Uncategorized. New Gambling category (bet365, The Lott, Sportsbet, …); money-transfer apps (Taptap Send, MasterRemit, Wise, …) are filed as Other. Saved rows are re-sorted once (category rules version 3); categories the user chose are kept.
+
+- **Payee names instead of "Uncategorized" (2026-12-19, after user feedback):** bet365 rows still showed "Uncategorized" because the one-time re-sort had already been marked done. Now every app start tries saved "Uncategorized" rows again with the current rules. Payees that still have no category but come back often (3+ payments, with 3+ on one day or in 2+ months) show their own name as the category in lists, charts and exports; saved rows and categories the user picked are not changed.
+
+- **Own names for frequent payees, no Gambling label (2026-12-19, after user feedback):** The automatic Gambling category was removed again; bet365 and The Lott show under their own names. Frequent payees filed as "Other" (e.g. "Transfer to JANE DOE", Taptap Send) also show their own name, cleaned up ("Jane Doe"). Category rules version 4 re-sorts saved rows once.
+
+- **Dynamic income categories (2026-12-19, after user feedback):** No payee names are written into the code any more (the Gambling and money-transfer-app lists and the fixed income-source keywords were removed). Income from the same source twice in a month, or in two or more months, gets its own category under that name (e.g. "Top-up by *1234", "J Doe"); "Where it came from" on Home shows exactly these lines, with one-off payments combined in "Other income". Totals are unchanged, because income is recognised by its type, not its label.
+
+- **Income branches in the flow graph; Health no longer green (2026-12-19, after user feedback):** The Insights flow graph shows one bubble per income source on the left (the same dynamic names, e.g. an employer and a person, up to 5, the rest in "Other income") instead of a single Income bubble. Health changed from green to blue-cyan, because green stands for income.
+
 ## Next
 
 1. Published at https://apexlgross.github.io/dashboard_finance/ (verified on 2026-12-06 with the iPad emulation test, including an offline import). Still to do: open it on a real iPad in Safari, add it to the Home Screen and try an import in airplane mode.
@@ -45,6 +57,8 @@
 - ~~Should the app run only locally, or be hosted later?~~ Decided: a static, installable web app that keeps all data on the device (see DECISIONS.md).
 
 ## Change history
+
+- 2026-12-19 — PDF reader: month-first dates, AU$/US$ amounts, six-number rows, dash amounts, page report after import; AUD/NZD/CAD; `npm start` script.
 
 - 2026-12-06 — Simple redesign, automatic import, categorization and review-flag fixes, touch-friendly charts (see AGENTS.md change log).
 

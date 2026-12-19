@@ -5,8 +5,9 @@
  * setting changes, so every `money.format` call — in components and in library code — agrees.
  */
 
-export const CURRENCIES = ["EUR", "JPY", "USD", "GBP", "CHF"] as const;
+export const CURRENCIES = ["EUR", "JPY", "USD", "GBP", "CHF", "AUD", "NZD", "CAD"] as const;
 export type CurrencyCode = (typeof CURRENCIES)[number];
+const LOCALES: Partial<Record<CurrencyCode, string>> = { EUR: "en-DE", JPY: "en-JP", AUD: "en-AU", NZD: "en-NZ", CAD: "en-CA" };
 
 let currency: CurrencyCode = "EUR";
 const formatters = new Map<string, Intl.NumberFormat>();
@@ -16,7 +17,7 @@ function formatter(short: boolean): Intl.NumberFormat {
   let result = formatters.get(key);
   if (!result) {
     // en-DE keeps the original euro look ("€1,234.56"); other currencies use their usual symbol.
-    const locale = currency === "EUR" ? "en-DE" : currency === "JPY" ? "en-JP" : "en-US";
+    const locale = LOCALES[currency] ?? "en-US";
     result = new Intl.NumberFormat(locale, { style: "currency", currency, ...(short ? { maximumFractionDigits: 0 } : {}) });
     formatters.set(key, result);
   }

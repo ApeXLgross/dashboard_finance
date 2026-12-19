@@ -226,3 +226,4 @@ body { background: var(--bg); font-size: 16px; }
 .payee-bars > button > small { flex: none; }
 .mini-list strong { white-space: nowrap; }
 .payee-bars .bar-body { grid-template-columns: minmax(0, 1fr); }
+.payee-bars .payee-detail { display: block; margin-top: -2px; color: var(--muted); font-size: 0.72rem; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

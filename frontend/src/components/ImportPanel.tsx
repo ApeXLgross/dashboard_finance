@@ -5,6 +5,7 @@ import { categorizeRows } from "../lib/ml/classifier";
 import { transactionType } from "../lib/categorize";
 import { getCurrency, isCurrency } from "../lib/format";
 import { readStatement, StatementError } from "../lib/pdf";
+import { describePages } from "../lib/pdf/parse";
 import { useApp } from "../state";
 import Icon from "./Icon";
 import { Panel } from "./ui";
@@ -50,8 +51,11 @@ export default function ImportPanel({ embedded = false, onQueueChange, onSaved }
     const check = fresh.filter((row) => row.needsReview).length;
     const skipped = found.length - added;
     const currencyWarning = messages.find((note) => note.includes("not converted"));
+    const locations = messages.filter((note) => note.includes(": transactions found on page"));
+    const where = locations.length === 1 ? locations[0].split(": transactions ")[1] : "";
     notify([
       `${added} transactions added`,
+      where,
       check ? `${check} marked “Check” in Activity` : "",
       skipped ? `${skipped} already imported` : "",
       currencyWarning ? "different currency — see More → Settings" : "",
@@ -83,6 +87,11 @@ export default function ImportPanel({ embedded = false, onQueueChange, onSaved }
         setMessage(`Reading ${file.name}${pdfs.length > 1 ? ` (${i + 1} of ${pdfs.length})` : ""}…`);
         try {
           const result = await readStatement(file, i === 0 ? passwordForFirst : undefined);
+          if (result.foundOnPages.length) {
+            // Tell the user where in the PDF the transactions were, so skipped summary pages are not a surprise.
+            const plural = result.foundOnPages.length > 1 ? "s" : "";
+            messages.push(`${file.name}: transactions found on page${plural} ${describePages(result.foundOnPages)} of ${result.pages}`);
+          }
           messages.push(...result.warnings.map((warning) => `${file.name}: ${warning}`));
           if (result.currency && isCurrency(result.currency) && result.currency !== currency) {
             if (!ledger.length && !found.length) {

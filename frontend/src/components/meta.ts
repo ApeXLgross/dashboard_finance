@@ -18,7 +18,8 @@ export const CATEGORY_META: Record<string, Meta> = {
   Dining: { icon: "fork", color: ["#f47230", "#e76624"], gradient: ["#ffa36b", "#ef6a2a"] },
   Bills: { icon: "bolt", color: ["#f2a600", "#d28e05"], gradient: ["#ffd25e", "#f0a000"] },
   Shopping: { icon: "bag", color: ["#ee7fac", "#e24d8b"], gradient: ["#ff9cc4", "#e2558f"] },
-  Health: { icon: "heart", color: ["#008a17", "#0aac23"], gradient: ["#4fd16a", "#11902a"] },
+  // Not green: green means income, so a health expense must not look like money coming in.
+  Health: { icon: "heart", color: ["#0b8fb3", "#2bb3d6"], gradient: ["#5fd0ee", "#0a86a8"] },
   Transport: { icon: "bus", color: ["#6a4ce2", "#9887ef"], gradient: ["#9c86ff", "#5b3fd8"] },
   Entertainment: { icon: "play", color: ["#ec4647", "#eb6263"], gradient: ["#ff7f80", "#e03c3d"] },
   Income: { icon: "wallet", color: ["#00a37a", "#1fc495"], gradient: ["#4fe0b0", "#0d9a6f"] },

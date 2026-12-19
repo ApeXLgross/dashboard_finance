@@ -7,7 +7,8 @@ import AppIcon from "../components/AppIcon";
 import Icon from "../components/Icon";
 import { Segmented } from "../components/ui";
 
-const CURRENCY_NAMES: Record<string, string> = { EUR: "Euro (€)", JPY: "Japanese yen (¥)", USD: "US dollar ($)", GBP: "British pound (£)", CHF: "Swiss franc (CHF)" };
+const CURRENCY_NAMES: Record<string, string> = { EUR: "Euro (€)", JPY: "Japanese yen (¥)", USD: "US dollar ($)", GBP: "British pound (£)", CHF: "Swiss franc (CHF)",
+  AUD: "Australian dollar (A$)", NZD: "New Zealand dollar (NZ$)", CAD: "Canadian dollar (CA$)" };
 
 /** A grouped list like the iPhone Settings app: everything that is not a main tab. */
 export default function More() {
